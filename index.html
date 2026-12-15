@@ -218,6 +218,8 @@
   .redorow .ttitle{font-size:17.5px}
   @media(max-width:600px){.redorow{grid-template-columns:1fr}}
 
+  .whatif{margin-top:6px;font-size:14.5px;color:#1b4b6b;background:#eef6fb;border-left:4px solid #0770a3;border-radius:3px;padding:5px 10px}
+  .whatif .up{color:#1b6b3a;font-weight:800}
   @media print{
     .gnav,.pagehead .btnrow,.stats,#settings,#fitMsg,.noprint{display:none!important}
     .page{padding:0} .view{display:none} .view.printme{display:block!important}
@@ -304,6 +306,7 @@
         <details class="card pad">
           <summary>How is "most important" decided?</summary>
           <p class="small muted">Each assignment gets a score out of 100: up to 45 for <b>how much of your grade</b> it's worth (the % tags show its share of your current quarter's grade), up to 40 for <b>how urgent</b> it is (due soon, overdue, or about to close), and up to 15 if your <b>grade in that class is low</b>.</p>
+          <p class="small muted">The blue line under each assignment shows what would happen to that grade if you turned in <i>just that one</i> and earned 100%. It uses the same math Canvas uses for your current grade; a late penalty from your teacher, if there is one, could make the real result a bit lower.</p>
           <div class="legend"><span class="pill critical">Critical</span> 65+ &nbsp; <span class="pill high">High</span> 45–64 &nbsp; <span class="pill medium">Medium</span> 28–44 &nbsp; <span class="pill low">Low</span> under 28</div>
         </details>
       </div>
@@ -484,6 +487,34 @@ function impactOf(a, g, st){
   return st.totalPts ? 100 * pts / st.totalPts : 0;
 }
 
+// Canvas's "current grade": points earned / points possible over graded work, or, when the teacher weights
+// categories, each category's % weighted (categories with nothing graded yet are left out).
+function currentGrade(entries, weighted){
+  if (!entries.length) return null;
+  if (weighted) {
+    const by = {};
+    entries.forEach(e => { const x = by[e.g.id] || (by[e.g.id] = { w: Number(e.g.group_weight) || 0, s: 0, p: 0 }); x.s += e.score; x.p += e.pts; });
+    let num = 0, den = 0;
+    for (const k in by) if (by[k].p > 0) { num += by[k].w * by[k].s / by[k].p; den += by[k].w; }
+    if (den > 0) return 100 * num / den;
+  }
+  const s = entries.reduce((t,e) => t + e.score, 0), p = entries.reduce((t,e) => t + e.pts, 0);
+  return p ? 100 * s / p : null;
+}
+const toEntries = list => list.filter(({a}) => isGraded(a) && !(a.submission||{}).excused && (a.submission||{}).score != null)
+  .map(({a,g}) => ({ id: a.id, g, pts: Number(a.points_possible), score: Number(a.submission.score) }));
+// What happens to the grade if this one assignment is (re)done and gets 100%?
+function whatIfFor(entries, weighted, a, g, anchor, label){
+  const pts = Number(a.points_possible);
+  const before = currentGrade(entries, weighted);
+  const after = currentGrade([...entries.filter(e => e.id !== a.id), { id: a.id, g, pts, score: pts }], weighted);
+  if (after == null) return null;
+  if (before == null) return { from: null, to: after, delta: null, label, approx: false };
+  const close = anchor != null && Math.abs(before - anchor) <= 2;          // does our math agree with the number Canvas shows?
+  const from = anchor != null ? anchor : before;
+  return { from, to: Math.min(100, from + (after - before)), delta: after - before, label, approx: anchor != null && !close };
+}
+
 function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {} }, now){
   const tasks = [], closed = [], offline = [], redo = [];
   for (const course of courses) {
@@ -493,13 +524,21 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {} }, now)
     (groupsByCourse[course.id] || []).forEach(g => (g.assignments||[]).forEach(a => all.push({ a, g })));
     const graded = all.filter(({a}) => isGraded(a));
     const wholeStats = gradeStats(graded, weighted);
-    let pIds = null, pStats = null;
+    let pIds = null, pStats = null, pAll = null;
     const pg = periodGroupsByCourse[course.id];
     if (gr.hasPeriod && pg) {
-      const pAll = []; pg.forEach(g => (g.assignments||[]).forEach(a => pAll.push({ a, g })));
+      pAll = []; pg.forEach(g => (g.assignments||[]).forEach(a => pAll.push({ a, g })));
       pIds = new Set(pAll.map(({a}) => a.id)); pStats = gradeStats(pAll.filter(({a}) => isGraded(a)), weighted);
     }
     const usePeriod = !!pIds;
+    const wholeEntries = toEntries(graded), periodEntries = usePeriod ? toEntries(pAll) : null;
+    const overridden = gr.usePeriod ? gr.periodOverride != null : gr.override != null;   // a teacher override fixes the grade, so turning work in changes nothing
+    const whatIf = (a, g, inPeriod) => {
+      if (overridden) return null;
+      if (usePeriod && inPeriod) return whatIfFor(periodEntries, weighted, a, g, gr.shown, gr.periodTitle || 'quarter');
+      if (usePeriod) return whatIfFor(wholeEntries, weighted, a, g, gr.current, 'whole-year');
+      return whatIfFor(wholeEntries, weighted, a, g, gr.shown, 'class');
+    };
 
     for (const { a, g } of graded) {
       const sub = a.submission || {};
@@ -524,7 +563,7 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {} }, now)
         const locked = (lock && lock < now) || a.locked_for_user === true;
         const triesLeft = a.allowed_attempts == null || Number(a.allowed_attempts) === -1 || (Number(sub.attempt) || 1) < Number(a.allowed_attempts);
         if (sub.score != null && !sub.missing && score < pts * 0.9 && (requested || (!locked && triesLeft)) && (!usePeriod || inPeriod)) {
-          redo.push({ ...base, id: 'redo:'+base.id, score, frac: score / pts, gain: impactPct * (pts - score) / pts, requested,
+          redo.push({ ...base, id: 'redo:'+base.id, score, frac: score / pts, gain: impactPct * (pts - score) / pts, requested, whatIf: whatIf(a, g, inPeriod),
                       minutes: Math.max(15, Math.round(estimateMinutes(a) / 2 / 15) * 15) });
         }
         continue;
@@ -537,7 +576,7 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {} }, now)
         closed.push({ ...base, reason: lock && lock < now ? 'Closed '+fmtShort(lock) : 'Locked in Canvas' });
         continue;
       }
-      tasks.push(base);
+      tasks.push({ ...base, whatIf: whatIf(a, g, inPeriod) });
     }
   }
   return { tasks, closed, offline, redo };
@@ -712,7 +751,16 @@ function renderBanner(){
     <div class="qinfo">${bits.join(' · ')}${days != null && days >= 0 ? `<div class="qdays"><b>${days}</b> day${days === 1 ? '' : 's'} left to get work in</div>` : ''}</div>`;
 }
 
-const itemRow = t => `<li>${doneBox(t)}<div>${titleLink(t)}${chips(t)}</div><div class="pillcell">${pill(t)}</div></li>`;
+function whatifLine(t, lead = 'If you turn this in and get 100%'){
+  const w = t.whatIf; if (!w) return '';
+  const fmt = (a, b) => Math.abs(b - a) >= 1 ? [Math.round(a) + '%', Math.round(b) + '%'] : [a.toFixed(1) + '%', b.toFixed(1) + '%'];
+  const name = w.label === 'class' ? 'grade' : w.label === 'whole-year' ? 'whole-year grade' : w.label + ' grade';
+  if (w.from == null) return `<div class="whatif">${esc(lead)}: your ${esc(name)} would be <b>${Math.round(w.to)}%</b>.</div>`;
+  if (w.delta < 0.05) return `<div class="whatif">${esc(lead)}: it barely changes your ${esc(name)} (${Math.round(w.from)}%).</div>`;
+  const [f, to] = fmt(w.from, w.to);
+  return `<div class="whatif">${esc(lead)}: your ${esc(name)} goes from <b>${f}</b> to <b>${to}</b> <span class="up">(+${w.delta >= 1 ? Math.round(w.to - w.from) : (w.to - w.from).toFixed(1)})</span>${w.approx ? ' <span class="muted">(estimate)</span>' : ''}</div>`;
+}
+const itemRow = t => `<li>${doneBox(t)}<div>${titleLink(t)}${chips(t)}${whatifLine(t)}</div><div class="pillcell">${pill(t)}</div></li>`;
 
 function renderTop(){
   const open = state.tasks.filter(t => !t.isDone);
@@ -723,6 +771,7 @@ function renderTop(){
       <div class="toprow">${titleLink(t)}${pill(t)}</div>
       <div class="tcourse"><span class="dot" style="background:${col(t.courseId)}"></span>${esc(t.courseName)}</div>
       ${chips(t)}
+      ${whatifLine(t)}
       <label class="small muted" style="display:flex;gap:6px;align-items:center;margin-top:6px">${doneBox(t)} I finished this</label>
     </div></li>`).join('') : `<li style="grid-template-columns:1fr"><b style="color:var(--low)">🎉 Nothing left. You're all caught up!</b></li>`;
   $('#topMore').hidden = open.length <= top.length;
@@ -778,8 +827,7 @@ function renderRedo(){
     <div><a class="ttitle" href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>
       <div class="tcourse"><span class="dot" style="background:${col(r.courseId)}"></span>${esc(r.courseName)}</div>
       <div class="chips"><span class="chip">Your score: ${+r.score.toFixed(1)}/${r.points} (${Math.round(r.frac*100)}%)</span>
-        <span class="chip imp">Up to +${pctText(r.gain)} on ${r.inPeriod ? esc(r.periodTitle || 'this quarter') : 'your grade'}</span>
-        ${r.requested ? '<span class="chip good">Teacher asked for a redo</span>' : ''}<span class="chip">~${fmtDur(r.minutes)}</span></div></div>
+        ${r.requested ? '<span class="chip good">Teacher asked for a redo</span>' : ''}<span class="chip">~${fmtDur(r.minutes)}</span></div>${r.whatIf ? whatifLine(r, 'If you redo this and get 100%') : `<div class="whatif">If you got full credit, your ${r.inPeriod ? esc(r.periodTitle || 'quarter') + ' ' : ''}grade could rise by up to <b>${pctText(r.gain)}</b>.</div>`}</div>
     <div><a class="btn" href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">Open in Canvas</a></div></div>`;
   const asked = list.filter(r => r.requested), maybe = list.filter(r => !r.requested);
   $('#redo').innerHTML = !list.length ? `<div class="card pad"><b>Nothing to redo right now.</b><p class="muted" style="margin-bottom:0">No graded assignment below 90% shows a redo or another try in Canvas. Your teacher may still allow redos. Ask them about anything you'd like to improve.</p></div>` : `
@@ -816,7 +864,7 @@ function renderAll(){
     <div class="row-item ${t.isDone?'done':''}">
       <span class="rank rk">${state.filter==='all' ? state.tasks.indexOf(t)+1 : i+1}</span>
       <div class="sevc">${pill(t)}<div class="small muted" style="margin-top:3px">${t.score}/100</div></div>
-      <div class="body">${titleLink(t)}<div class="tcourse"><span class="dot" style="background:${col(t.courseId)}"></span>${esc(t.courseName)} · ${t.points} pts</div>${chips(t)}<div class="why">${esc(t.why)}</div></div>
+      <div class="body">${titleLink(t)}<div class="tcourse"><span class="dot" style="background:${col(t.courseId)}"></span>${esc(t.courseName)} · ${t.points} pts</div>${chips(t)}${whatifLine(t)}<div class="why">${esc(t.why)}</div></div>
       <div class="estc"><label class="estl" for="e${esc(t.id)}">Est. minutes</label><input class="est" id="e${esc(t.id)}" type="number" min="15" step="15" value="${t.minutes}" data-est="${esc(t.id)}"></div>
       <div class="dn">${doneBox(t)}</div>
     </div>`).join('') : '<div class="pad muted">No missing assignments found. Nice!</div>';
@@ -906,6 +954,15 @@ function demoData(){
          { id:32, group_weight:15, assignments:[ A('Textbook Notes Ch. 8',10,T,-2,null), A('Lab Safety Quiz',10,Q,-60,null,'done') ] }, finished(33,10,50) ],
     4: [ { id:41, group_weight:0, assignments:[ A('Primary Source Reflection',25,X,-7,null), A('Discussion: Reconstruction',10,D,-1,null), A('Map Quiz',15,Q,-22,null), G('Map Skills Quiz',20,13,-30) ] }, finished(42,16) ]
   };
+  // make the demo's grades consistent with its assignments, the way real Canvas numbers are
+  const wFlag = { 1:true, 2:false, 3:true, 4:false };
+  const flat = (cid, onlyPeriod) => groupsByCourse[cid].flatMap(g => g.assignments.filter(a => !onlyPeriod || (a.due_at == null || (new Date(a.due_at) >= new Date(period.start_date) && new Date(a.due_at) <= new Date(period.end_date)))).map(a => ({ a, g })));
+  const asZeros = list => list.map(({a,g}) => a.submission.score == null ? { a: { ...a, submission: { ...a.submission, score: 0 } }, g } : { a, g });
+  courses.forEach(c => {
+    const e = c.enrollments[0], w = wFlag[c.id], r1 = x => Math.round(x*10)/10;
+    e.computed_current_score = r1(currentGrade(toEntries(flat(c.id,false)), w)); e.computed_final_score = r1(currentGrade(toEntries(asZeros(flat(c.id,false))), w));
+    if (e.current_grading_period_id) { e.current_period_computed_current_score = r1(currentGrade(toEntries(flat(c.id,true)), w)); e.current_period_computed_final_score = r1(currentGrade(toEntries(asZeros(flat(c.id,true))), w)); }
+  });
   // the current quarter's slice of each class (the real Canvas does this when asked for one grading period)
   const pStart = new Date(period.start_date), pEnd = new Date(period.end_date);
   const inP = a => a.due_at == null || (new Date(a.due_at) >= pStart && new Date(a.due_at) <= pEnd);
