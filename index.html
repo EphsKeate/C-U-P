@@ -166,6 +166,58 @@
   .legend{font-size:13px;color:var(--muted);margin-top:14px}
   .legend .pill{margin-right:4px}
 
+
+  /* ---- v6: easier-to-read dashboard ---- */
+  body{font-size:16px}
+  .page{max-width:1100px}
+  h2.sec{font-size:22px;margin:8px 0 14px}
+  .navbtn .badge.neutral{background:#0770a3}
+  .qbanner{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:var(--nav);color:#fff;border-radius:10px;padding:20px 26px;margin-bottom:18px}
+  .qlabel{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+  .qname{font-size:36px;font-weight:800;line-height:1.1}
+  .qinfo{font-size:16px;text-align:right}
+  .qdays{margin-top:4px;font-size:15px} .qdays b{font-size:30px;vertical-align:-2px}
+  @media(max-width:600px){.qinfo{text-align:left}}
+  .twocol{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start;margin-bottom:28px}
+  .twocol.solo{grid-template-columns:1fr}
+  @media(max-width:900px){.twocol{grid-template-columns:1fr}}
+  .todo li{grid-template-columns:30px 1fr;padding:14px 0}
+  .todo .ttitle{font-size:17.5px}
+  .rank{width:28px;height:28px;font-size:14px}
+  .today li{display:grid;grid-template-columns:132px 1fr;gap:8px;padding:9px 0;border-top:1px solid #e3e6e8}
+  .chip{font-size:13.5px;padding:1px 9px}
+  .chip.good{background:#e7f4ec;color:#1b6b3a;font-weight:700}
+  .pill{font-size:13.5px;padding:2px 12px}
+  .class{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:28px;background:#fff}
+  .chead{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 26px}
+  .chead .ccode{font-size:14px;font-weight:700;opacity:.9}
+  .chead .cname{font-size:27px;font-weight:800;line-height:1.15}
+  .cgrade{text-align:right;flex:none}
+  .cgrade b{display:block;font-size:46px;line-height:1}
+  .cgrade span{font-size:14px}
+  .cstats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #e3e6e8}
+  .cstats div{padding:14px 20px;border-right:1px solid #e3e6e8}
+  .cstats div:last-child{border-right:0}
+  .cstats b{display:block;font-size:24px;line-height:1.2}
+  .cstats span{font-size:14px;color:var(--muted)}
+  @media(max-width:600px){.cstats div{padding:10px 12px}.cstats b{font-size:20px}.chead{padding:16px}.cgrade b{font-size:36px}.chead .cname{font-size:22px}}
+  .gnote{font-size:14.5px;padding:12px 26px;background:#f3f7fb;border-bottom:1px solid #e3e6e8}
+  .lh{font-size:17px;margin:20px 26px 2px}
+  .bigitems{list-style:none;margin:0;padding:0 26px}
+  .bigitems li{display:grid;grid-template-columns:32px 1fr auto;gap:12px;padding:16px 0;border-top:1px solid #e3e6e8;align-items:start}
+  .bigitems li:first-child{border-top:0}
+  .bigitems .ttitle{font-size:17.5px}
+  .bigitems input[type=checkbox]{width:22px;height:22px}
+  @media(max-width:600px){.bigitems{padding:0 16px}.bigitems li{grid-template-columns:30px 1fr}.bigitems .pillcell{grid-column:2}.lh,.gnote{margin-left:16px;margin-right:16px;padding-left:0;padding-right:0}.gnote{margin:0;padding:12px 16px}}
+  .sub{border-top:1px solid #e3e6e8;padding:0 26px}
+  .sub summary{padding:14px 0;font-size:16px}
+  .sub .bigitems{padding:0}
+  .caught{padding:20px 26px;color:var(--low);font-weight:700;font-size:17px}
+  .redorow{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:18px 22px;border-top:1px solid #e3e6e8}
+  .redorow:first-child{border-top:0}
+  .redorow .ttitle{font-size:17.5px}
+  @media(max-width:600px){.redorow{grid-template-columns:1fr}}
+
   @media print{
     .gnav,.pagehead .btnrow,.stats,#settings,#fitMsg,.noprint{display:none!important}
     .page{padding:0} .view{display:none} .view.printme{display:block!important}
@@ -178,6 +230,7 @@
     <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></div>Catch-Up</div>
     <button class="navbtn" data-view="dash" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>Dashboard</button>
     <button class="navbtn" data-view="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5z"/></svg>Study Plan</button>
+    <button class="navbtn" data-view="redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>Redo<span class="badge neutral" id="redoBadge" hidden></span></button>
     <button class="navbtn" data-view="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zM4 17h2v2H4zm4 0h12v2H8z"/></svg>All Work</button>
     <button class="navbtn" data-view="closed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9z"/></svg>Closed<span class="badge" id="closedBadge" hidden></span></button>
     <div class="navspace"></div>
@@ -230,32 +283,29 @@
 
       <!-- Dashboard -->
       <div class="view" id="view-dash">
+        <section class="qbanner" id="qbanner" hidden></section>
         <div class="stats" id="stats"></div>
         <div id="fitMsg"></div>
-        <div class="dashgrid">
-          <aside>
-            <section class="card pad todo" aria-labelledby="topH">
-              <h2 id="topH">Most important right now</h2>
-              <div class="muted small">Across all your classes, in the order to tackle them.</div>
-              <ol id="topList"></ol>
-              <button class="btn link" data-view="all" style="margin-top:6px">See everything, ranked →</button>
-            </section>
-            <section class="card pad side2 today" id="todayCard" hidden>
-              <h2>Today's plan</h2>
-              <ol id="todayList" style="list-style:none;margin:8px 0 0;padding:0"></ol>
-              <button class="btn link" data-view="plan">Open full study plan →</button>
-            </section>
-            <details class="card pad side2" style="margin-top:18px">
-              <summary>How is "most important" decided?</summary>
-              <p class="small muted">Each assignment gets a score out of 100: up to 45 for <b>how much of your final grade</b> it's worth, up to 40 for <b>how urgent</b> it is (due soon, overdue, or about to close), and up to 15 if your <b>grade in that class is low</b>.</p>
-              <div class="legend"><span class="pill critical">Critical</span> 65+ &nbsp; <span class="pill high">High</span> 45–64<br><span class="pill medium" style="margin-top:6px">Medium</span> 28–44 &nbsp; <span class="pill low">Low</span> under 28</div>
-            </details>
-          </aside>
-          <div class="main">
-            <h2>Your classes</h2>
-            <div class="cards" id="courseGrid"></div>
-          </div>
+        <div class="twocol" id="twocol">
+          <section class="card pad todo" aria-labelledby="topH">
+            <h2 id="topH">Do these first</h2>
+            <div class="muted small">The most important things across all your classes, in order.</div>
+            <ol id="topList"></ol>
+            <button class="btn link" id="topMore" data-view="all" style="margin-top:6px">See everything, ranked →</button>
+          </section>
+          <section class="card pad today" id="todayCard" hidden>
+            <h2>Today's plan</h2>
+            <ol id="todayList" style="list-style:none;margin:8px 0 0;padding:0"></ol>
+            <button class="btn link" data-view="plan">Open full study plan →</button>
+          </section>
         </div>
+        <h2 class="sec">Your classes</h2>
+        <div id="courseGrid"></div>
+        <details class="card pad">
+          <summary>How is "most important" decided?</summary>
+          <p class="small muted">Each assignment gets a score out of 100: up to 45 for <b>how much of your grade</b> it's worth (the % tags show its share of your current quarter's grade), up to 40 for <b>how urgent</b> it is (due soon, overdue, or about to close), and up to 15 if your <b>grade in that class is low</b>.</p>
+          <div class="legend"><span class="pill critical">Critical</span> 65+ &nbsp; <span class="pill high">High</span> 45–64 &nbsp; <span class="pill medium">Medium</span> 28–44 &nbsp; <span class="pill low">Low</span> under 28</div>
+        </details>
       </div>
 
       <!-- Plan -->
@@ -284,6 +334,9 @@
         <div class="filters" id="filters"></div>
         <div class="card" id="allList"></div>
       </div>
+
+      <!-- Redo -->
+      <div class="view" id="view-redo" hidden><div id="redo"></div></div>
 
       <!-- Closed -->
       <div class="view" id="view-closed" hidden><div id="closed"></div></div>
@@ -314,10 +367,13 @@ const store = {
 
 /* ---------- state ---------- */
 const PALETTE = ['#0b874b','#2b7abc','#8f3e97','#c74b00','#c23c2a','#0f6e73','#a8268d','#4f6f2a','#6b5b95','#9a5b13'];
-const state = { view:'dash', filter:'all', expanded:new Set(), colors:{}, base:'', token:'', demo:false, tasks:[], closed:[], offline:[], courses:[], warnings:[], settings:null, plan:null, loadedAt:null };
+const state = { view:'dash', filter:'all', expanded:new Set(), colors:{}, base:'', token:'', demo:false, tasks:[], closed:[], offline:[], redo:[], redoAll:false, period:null, courses:[], warnings:[], settings:null, plan:null, loadedAt:null };
 
 function defaultSettings(){
-  return { finishBy: ymd(addDays(new Date(), 21)), startTime:'16:00', startTomorrow:false, hours:[3,2,2,2,2,2,3] };
+  let finish = addDays(new Date(), 21);
+  const target = state.period && (state.period.close || state.period.end);   // aim to finish by the time the quarter's grades lock
+  if (target && target > new Date() && (target - new Date()) / DAY <= 75) finish = target;
+  return { finishBy: ymd(finish), startTime:'16:00', startTomorrow:false, hours:[3,2,2,2,2,2,3] };
 }
 function loadSettings(){
   const s = Object.assign(defaultSettings(), store.get('settings', {}));
@@ -365,17 +421,37 @@ async function loadFromCanvas(){
   const courses = await apiGetAll('/api/v1/courses?enrollment_state=active&enrollment_type=student&include[]=total_scores&include[]=current_grading_period_scores&include[]=term&per_page=100');
   const usable = courses.filter(c => c && c.id && c.name && !c.access_restricted_by_date);
   const warnings = [];
-  const groupsByCourse = {};
+  const groupsByCourse = {}, periodGroupsByCourse = {}, periodsByCourse = {};
   await Promise.all(usable.map(async c => {
-    try { groupsByCourse[c.id] = await apiGetAll(`/api/v1/courses/${c.id}/assignment_groups?include[]=assignments&include[]=submission&per_page=100`); }
-    catch (e) { if (e.kind === 'auth') throw e; warnings.push(`Couldn\u2019t load "${c.name}" (${e.status||'network'}). It was skipped.`); groupsByCourse[c.id] = []; }
+    try {
+      groupsByCourse[c.id] = await apiGetAll(`/api/v1/courses/${c.id}/assignment_groups?include[]=assignments&include[]=submission&per_page=100`);
+    } catch (e) { if (e.kind === 'auth') throw e; warnings.push(`Couldn’t load "${c.name}" (${e.status||'network'}). It was skipped.`); groupsByCourse[c.id] = []; return; }
+    const gr = courseGrades(c);
+    if (gr.hasPeriod) {      // the class has grading periods (quarters): also load just the current one, so we can show each assignment's share of THAT grade
+      try { periodGroupsByCourse[c.id] = await apiGetAll(`/api/v1/courses/${c.id}/assignment_groups?include[]=assignments&include[]=submission&grading_period_id=${encodeURIComponent(gr.periodId)}&per_page=100`); }
+      catch (e) { if (e.kind === 'auth') throw e; }
+      try { const r = await apiGetAll(`/api/v1/courses/${c.id}/grading_periods`); periodsByCourse[c.id] = (r[0] && r[0].grading_periods) || []; }
+      catch (e) { if (e.kind === 'auth') throw e; }
+    }
   }));
   const colors = {};
   try {
     const r = await apiGetAll('/api/v1/users/self/colors'); const cc = r[0] && r[0].custom_colors;
     if (cc) for (const k in cc) { const m = k.match(/^course_(\d+)$/); if (m && /^#[0-9a-f]{6}$/i.test(cc[k])) colors[m[1]] = cc[k]; }
   } catch (e) { if (e.kind === 'auth') throw e; }
-  return { courses: usable, groupsByCourse, warnings, colors };
+  return { courses: usable, groupsByCourse, periodGroupsByCourse, periodsByCourse, warnings, colors };
+}
+
+// The grading period (e.g. "Quarter 2") the student is in right now, with its dates.
+function findPeriod({ courses, periodsByCourse = {} }){
+  for (const c of courses) {
+    const gr = courseGrades(c);
+    if (!gr.hasPeriod) continue;
+    const p = (periodsByCourse[c.id] || []).find(x => String(x.id) === String(gr.periodId)) || {};
+    const d = v => v ? new Date(v) : null;
+    return { title: p.title || gr.periodTitle || 'This quarter', start: d(p.start_date), end: d(p.end_date), close: d(p.close_date) };
+  }
+  return null;
 }
 
 /* ---------- turn Canvas data into tasks ---------- */
@@ -392,54 +468,87 @@ function estimateMinutes(a){
   return Math.max(15, Math.round(m/15)*15);
 }
 
-function buildTasks({ courses, groupsByCourse }, now){
-  const tasks = [], closed = [], offline = [];
+const isGraded = a => a.published !== false && !a.omit_from_final_grade && Number(a.points_possible) > 0 && a.grading_type !== 'not_graded';
+// How much of a grade is each assignment worth? (respects Canvas's group weights, and works for one grading period or the whole class)
+function gradeStats(entries, weighted){
+  const st = { weighted, totalPts:0, groupPts:{}, weightSum:0 }, seen = {};
+  entries.forEach(({a,g}) => {
+    const p = Number(a.points_possible); st.totalPts += p; st.groupPts[g.id] = (st.groupPts[g.id]||0) + p;
+    if (!seen[g.id]) { seen[g.id] = 1; st.weightSum += Number(g.group_weight) || 0; }
+  });
+  return st;
+}
+function impactOf(a, g, st){
+  const pts = Number(a.points_possible);
+  if (st.weighted && Number(g.group_weight) > 0 && st.groupPts[g.id] && st.weightSum > 0) return (Number(g.group_weight) / st.weightSum * 100) * pts / st.groupPts[g.id];
+  return st.totalPts ? 100 * pts / st.totalPts : 0;
+}
+
+function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {} }, now){
+  const tasks = [], closed = [], offline = [], redo = [];
   for (const course of courses) {
-    const enr = (course.enrollments||[]).find(e => /student/i.test(e.type||e.role||'')) || (course.enrollments||[])[0] || {};
-    const grade = enr.computed_current_score ?? null;
+    const gr = courseGrades(course), grade = gr.shown;
     const weighted = !!course.apply_assignment_group_weights;
-    const groups = groupsByCourse[course.id] || [];
     const all = [];
-    groups.forEach(g => (g.assignments||[]).forEach(a => all.push({ a, g })));
-    const graded = all.filter(({a}) => a.published !== false && !a.omit_from_final_grade && Number(a.points_possible) > 0 && a.grading_type !== 'not_graded');
-    const totalPts = graded.reduce((s,{a}) => s + Number(a.points_possible), 0);
-    const groupPts = {};
-    graded.forEach(({a,g}) => { groupPts[g.id] = (groupPts[g.id]||0) + Number(a.points_possible); });
+    (groupsByCourse[course.id] || []).forEach(g => (g.assignments||[]).forEach(a => all.push({ a, g })));
+    const graded = all.filter(({a}) => isGraded(a));
+    const wholeStats = gradeStats(graded, weighted);
+    let pIds = null, pStats = null;
+    const pg = periodGroupsByCourse[course.id];
+    if (gr.hasPeriod && pg) {
+      const pAll = []; pg.forEach(g => (g.assignments||[]).forEach(a => pAll.push({ a, g })));
+      pIds = new Set(pAll.map(({a}) => a.id)); pStats = gradeStats(pAll.filter(({a}) => isGraded(a)), weighted);
+    }
+    const usePeriod = !!pIds;
 
     for (const { a, g } of graded) {
       const sub = a.submission || {};
       if (sub.excused) continue;
-      const finished = !!sub.submitted_at || (sub.score != null && !sub.missing);
-      if (finished) continue;
-      const unlock = a.unlock_at ? new Date(a.unlock_at) : null;
-      if (unlock && unlock > now) continue;                      // not open yet
+      const pts = Number(a.points_possible);
+      const inPeriod = usePeriod && pIds.has(a.id);
+      const impactPct = impactOf(a, g, inPeriod ? pStats : wholeStats);
       const due = a.due_at ? new Date(a.due_at) : null;
       const lock = a.lock_at ? new Date(a.lock_at) : null;
-      const pts = Number(a.points_possible);
-      const impactPct = (weighted && Number(g.group_weight) > 0 && groupPts[g.id])
-        ? Number(g.group_weight) * pts / groupPts[g.id]
-        : (totalPts ? 100 * pts / totalPts : 0);
       const base = {
         id: course.id+':'+a.id, courseId: course.id, course: course.course_code || course.name, courseName: course.name,
         title: a.name || 'Untitled assignment', url: a.html_url || '', points: pts, due, lock, impactPct, grade,
-        autoMinutes: estimateMinutes(a)
+        autoMinutes: estimateMinutes(a),
+        usePeriod, inPeriod, basis: usePeriod ? (inPeriod ? 'period' : 'year') : 'course', periodTitle: gr.periodTitle
       };
+
+      const finished = !!sub.submitted_at || (sub.score != null && !sub.missing);
+      if (finished) {
+        // already turned in and graded: could it be redone for a better score?
+        const score = Number(sub.score);
+        const requested = !!sub.redo_request;
+        const locked = (lock && lock < now) || a.locked_for_user === true;
+        const triesLeft = a.allowed_attempts == null || Number(a.allowed_attempts) === -1 || (Number(sub.attempt) || 1) < Number(a.allowed_attempts);
+        if (sub.score != null && !sub.missing && score < pts * 0.9 && (requested || (!locked && triesLeft)) && (!usePeriod || inPeriod)) {
+          redo.push({ ...base, id: 'redo:'+base.id, score, frac: score / pts, gain: impactPct * (pts - score) / pts, requested,
+                      minutes: Math.max(15, Math.round(estimateMinutes(a) / 2 / 15) * 15) });
+        }
+        continue;
+      }
+      const unlock = a.unlock_at ? new Date(a.unlock_at) : null;
+      if (unlock && unlock > now) continue;                      // not open yet
       const types = a.submission_types || [];
       if (types.length && types.every(x => ['on_paper','none','not_graded'].includes(x))) { offline.push(base); continue; }
-      if ((lock && lock < now) || a.locked_for_user === true) {
+      if (isLockedOut(lock, a, now)) {
         closed.push({ ...base, reason: lock && lock < now ? 'Closed '+fmtShort(lock) : 'Locked in Canvas' });
         continue;
       }
       tasks.push(base);
     }
   }
-  return { tasks, closed, offline };
+  return { tasks, closed, offline, redo };
 }
+function isLockedOut(lock, a, now){ return (lock && lock < now) || a.locked_for_user === true; }
 
 /* ---------- priority score ---------- */
 function pctText(p){ return p < 0.1 ? '<0.1%' : p >= 10 ? Math.round(p)+'%' : p.toFixed(1)+'%'; }
 function scoreTask(t, now){
-  const facts = [{ t: pctText(t.impactPct)+' of grade', c:'imp' }];
+  const of = t.basis === 'period' ? 'of ' + (t.periodTitle || 'this quarter') : t.basis === 'year' ? 'of the whole year' : 'of grade';
+  const facts = [{ t: pctText(t.impactPct) + ' ' + of, c:'imp' }];
   const impact = Math.min(45, t.impactPct * 3);
   let urgency, when;
   if (t.due && t.due < now) {
@@ -464,7 +573,7 @@ function scoreTask(t, now){
   const risk = g == null ? 5 : g < 60 ? 15 : g < 70 ? 12 : g < 80 ? 8 : g < 90 ? 4 : 1;
   const score = Math.round(Math.min(100, impact + urgency + risk));
   const sev = score >= 65 ? 'critical' : score >= 45 ? 'high' : score >= 28 ? 'medium' : 'low';
-  const why = `Worth ${pctText(t.impactPct)} of your final grade in ${t.courseName}; ${when}.` + (g != null ? ` Your grade there is ${Math.round(g)}%.` : '');
+  const why = `Worth ${pctText(t.impactPct)} of your ${t.basis === 'period' ? (t.periodTitle || 'quarter') : t.basis === 'year' ? 'whole-year' : 'final'} grade in ${t.courseName}; ${when}.` + (g != null ? ` Your grade there is ${Math.round(g)}%.` : '');
   return { score, sev, why, facts };
 }
 
@@ -551,15 +660,26 @@ const doneBox = t => `<input type="checkbox" data-done="${esc(t.id)}" ${t.isDone
 function courseGrades(c){
   const enr = (c.enrollments||[]).find(e => /student/i.test(e.type||e.role||'')) || (c.enrollments||[])[0] || {};
   const n = v => (v == null || v === '') ? null : Number(v);
-  return { current:n(enr.computed_current_score), final:n(enr.computed_final_score), override:n(enr.override_score),
+  const g = { current:n(enr.computed_current_score), final:n(enr.computed_final_score), override:n(enr.override_score),
            periodCurrent:n(enr.current_period_computed_current_score), periodFinal:n(enr.current_period_computed_final_score),
-           periodOverride:n(enr.current_period_override_score), periodTitle:enr.current_grading_period_title || '' };
+           periodOverride:n(enr.current_period_override_score), periodTitle:enr.current_grading_period_title || '',
+           periodId: enr.current_grading_period_id ?? null };
+  // Canvas's dashboard shows the current grading period's grade when the class has grading periods
+  // (unless the class is set to show totals for all periods); otherwise the whole-class grade.
+  g.usePeriod = g.periodCurrent != null && enr.totals_for_all_grading_periods_option !== true;
+  g.hasPeriod = g.usePeriod && g.periodId != null;
+  g.shown = g.usePeriod ? (g.periodOverride ?? g.periodCurrent) : (g.override ?? g.current);
+  g.label = g.usePeriod ? (g.periodTitle || 'This period') + ' grade' : (g.override != null ? 'grade (override)' : 'graded work');
+  return g;
 }
 function gradeNotes(g){
-  const out = [], differs = (a,b) => a != null && b != null && Math.abs(a-b) >= 0.5;
-  if (differs(g.final, g.current)) out.push(`Counting missing work as 0, Canvas calculates <b>${Math.round(g.final)}%</b>.`);
-  if (g.override != null) out.push(`Your teacher set a grade override of <b>${Math.round(g.override)}%</b>.`);
-  if (g.periodCurrent != null && differs(g.periodCurrent, g.current)) out.push(`${esc(g.periodTitle || 'Current grading period')}: <b>${Math.round(g.periodCurrent)}%</b>${differs(g.periodFinal, g.periodCurrent) ? ` (<b>${Math.round(g.periodFinal)}%</b> with missing work as 0)` : ''}.`);
+  const out = [], r = Math.round, differs = (a,b) => a != null && b != null && Math.abs(a-b) >= 0.5;
+  const period = esc(g.periodTitle || 'this period');
+  if (g.usePeriod) {
+    if (differs(g.current, g.shown)) out.push(`Whole year so far: <b>${r(g.current)}%</b>.`);
+    if (differs(g.periodFinal, g.periodCurrent)) out.push(`Counting missing work as 0: ${period} would be <b>${r(g.periodFinal)}%</b>${g.final != null ? `, whole year <b>${r(g.final)}%</b>` : ''}.`);
+  } else if (differs(g.final, g.current)) out.push(`Counting missing work as 0, Canvas calculates <b>${r(g.final)}%</b>.`);
+  if (g.override != null && !(g.override === g.shown)) out.push(`Your teacher set a whole-class grade override of <b>${r(g.override)}%</b>.`);
   return out;
 }
 
@@ -580,8 +700,24 @@ function renderStats(){
   $('#fitMsg').innerHTML = msg; $('#fitMsg2').innerHTML = msg;
 }
 
+function renderBanner(){
+  const p = state.period, el = $('#qbanner');
+  if (!p) { el.hidden = true; return; }
+  el.hidden = false;
+  const target = p.close || p.end, days = target ? Math.ceil((target - new Date()) / DAY) : null;
+  const bits = [];
+  if (p.end) bits.push(`${esc(p.title)} ends <b>${fmtShort(p.end)}</b>`);
+  if (p.close) bits.push(`grades lock <b>${fmtShort(p.close)}</b>`);
+  el.innerHTML = `<div><div class="qlabel">You're in</div><div class="qname">${esc(p.title)}</div></div>
+    <div class="qinfo">${bits.join(' · ')}${days != null && days >= 0 ? `<div class="qdays"><b>${days}</b> day${days === 1 ? '' : 's'} left to get work in</div>` : ''}</div>`;
+}
+
+const itemRow = t => `<li>${doneBox(t)}<div>${titleLink(t)}${chips(t)}</div><div class="pillcell">${pill(t)}</div></li>`;
+
 function renderTop(){
-  const open = state.tasks.filter(t => !t.isDone), top = open.slice(0, 8);
+  const open = state.tasks.filter(t => !t.isDone);
+  const focus = open.filter(t => t.basis !== 'year');           // this quarter's work first
+  const top = (focus.length ? focus : open).slice(0, 5);
   $('#topList').innerHTML = top.length ? top.map((t,i) => `
     <li><span class="rank">${i+1}</span><div>
       <div class="toprow">${titleLink(t)}${pill(t)}</div>
@@ -589,6 +725,7 @@ function renderTop(){
       ${chips(t)}
       <label class="small muted" style="display:flex;gap:6px;align-items:center;margin-top:6px">${doneBox(t)} I finished this</label>
     </div></li>`).join('') : `<li style="grid-template-columns:1fr"><b style="color:var(--low)">🎉 Nothing left. You're all caught up!</b></li>`;
+  $('#topMore').hidden = open.length <= top.length;
 
   const today = state.plan.days.find(d => ymd(d.date) === ymd(new Date()));
   const start = (() => { const [h,m] = (state.settings.startTime||'16:00').split(':').map(Number); return (h||0)*60+(m||0); })();
@@ -597,33 +734,59 @@ function renderTop(){
     card.hidden = false;
     $('#todayList').innerHTML = today.blocks.map(b => `<li><span class="tm">${fmtClock(start+b.start)} – ${fmtClock(start+b.start+b.minutes)}</span><span><b>${esc(b.task.title)}</b><br><span class="tcourse"><span class="dot" style="background:${col(b.task.courseId)}"></span>${esc(b.task.course)} · ${fmtDur(b.minutes)}</span></span></li>`).join('');
   } else card.hidden = true;
+  $('#twocol').classList.toggle('solo', card.hidden);
 }
 
 function renderCourses(){
   const cards = state.courses.map(c => {
-    const mine = state.tasks.filter(t => t.courseId === c.id), open = mine.filter(t => !t.isDone);
-    return { c, open, top: open.length ? open[0].score : -1, closedN: state.closed.filter(x => x.courseId === c.id).length };
+    const open = state.tasks.filter(t => t.courseId === c.id && !t.isDone);
+    const now_ = open.filter(t => t.basis !== 'year'), other = open.filter(t => t.basis === 'year');
+    return { c, now_, other, top: now_.length ? now_[0].score : -1,
+      closedN: state.closed.filter(x => x.courseId === c.id).length, redoN: state.redo.filter(x => x.courseId === c.id).length };
   }).sort((a,b) => b.top - a.top);
-  $('#courseGrid').innerHTML = cards.map(({c, open, closedN}) => {
-    const color = col(c.id), ink = textOn(color), gr = courseGrades(c), g = gr.current, notes = gradeNotes(gr);
-    const work = open.reduce((s,t) => s + t.minutes, 0), worth = open.reduce((s,t) => s + t.impactPct, 0);
-    const shown = state.expanded.has(c.id) ? open : open.slice(0, 4);
-    return `<article class="ccard ${open.length ? '' : 'done-card'}">
-      <div class="chero" style="background:${color};color:${ink}"><div class="ccode">${esc(c.course_code || '')}</div><div class="cname">${esc(c.name)}</div></div>
-      <div class="cmeta">
-        <div><b>${g == null ? '–' : Math.round(g)+'%'}</b><span>graded work</span></div>
-        <div><b>${open.length}</b><span>to do</span></div>
-        <div><b>${open.length ? fmtDur(work) : '–'}</b><span>of work</span></div>
-        <div><b>${open.length ? pctText(worth) : '–'}</b><span>of grade</span></div>
+  $('#courseGrid').innerHTML = cards.map(({ c, now_, other, closedN, redoN }) => {
+    const color = col(c.id), ink = textOn(color), gr = courseGrades(c), notes = gradeNotes(gr);
+    const work = now_.reduce((s,t) => s + t.minutes, 0), worth = now_.reduce((s,t) => s + t.impactPct, 0);
+    const shown = state.expanded.has(c.id) ? now_ : now_.slice(0, 5);
+    const gname = gr.hasPeriod ? esc(gr.periodTitle || 'this quarter') : 'your grade';
+    return `<article class="class">
+      <header class="chead" style="background:${color};color:${ink}">
+        <div><div class="ccode">${esc(c.course_code || '')}</div><div class="cname">${esc(c.name)}</div></div>
+        <div class="cgrade"><b>${gr.shown == null ? '–' : Math.round(gr.shown)+'%'}</b><span>${esc(gr.label)}</span></div>
+      </header>
+      <div class="cstats">
+        <div><b>${now_.length}</b><span>to do${gr.hasPeriod ? ' this quarter' : ''}</span></div>
+        <div><b>${now_.length ? fmtDur(work) : '–'}</b><span>of work</span></div>
+        <div><b>${now_.length ? pctText(worth) : '–'}</b><span>of ${gname} not turned in</span></div>
       </div>
-      ${notes.length ? `<div class="gnote">${notes.join(' ')} <span class="muted">Finishing missing work moves your grade toward the higher number.</span></div>` : ''}
-      ${open.length ? `<ul class="items">${shown.map(t => `
-        <li>${doneBox(t)}<div><div class="toprow">${titleLink(t)}${pill(t)}</div>${chips(t)}</div></li>`).join('')}</ul>
-        ${open.length > 4 ? `<button class="btn link more" data-more="${c.id}">${state.expanded.has(c.id) ? 'Show fewer' : `Show ${open.length-4} more`}</button>` : '<div style="height:10px"></div>'}`
-        : `<div class="caught">✓ All caught up in this class</div>`}
-      ${closedN ? `<div class="small muted" style="padding:0 16px 12px">${closedN} item${closedN>1?'s are':' is'} closed in Canvas. <a href="#" data-view="closed">Ask your teacher</a>.</div>` : ''}
+      ${notes.length ? `<div class="gnote">${notes.join(' ')} <span class="muted">Finishing the missing work raises it.</span></div>` : ''}
+      ${now_.length ? `<h3 class="lh">${gr.hasPeriod ? 'Do these for ' + esc(gr.periodTitle || 'this quarter') : 'Do these'}, most important first</h3>
+        <ul class="bigitems">${shown.map(itemRow).join('')}</ul>
+        ${now_.length > 5 ? `<div class="sub" style="border:0"><button class="btn link" data-more="${c.id}">${state.expanded.has(c.id) ? 'Show fewer' : `Show ${now_.length-5} more`}</button></div>` : ''}`
+        : `<div class="caught">✓ Nothing left to turn in${gr.hasPeriod ? ' for ' + esc(gr.periodTitle || 'this quarter') : ''}. Nice work!</div>`}
+      ${redoN ? `<div class="sub"><button class="btn link" data-view="redo">↻ ${redoN} graded assignment${redoN>1?'s':''} you could redo for a better grade →</button></div>` : ''}
+      ${other.length ? `<details class="sub"><summary>${other.length} more from other parts of the year</summary><ul class="bigitems">${other.map(itemRow).join('')}</ul></details>` : ''}
+      ${closedN ? `<div class="sub small muted" style="padding-top:12px;padding-bottom:12px">${closedN} assignment${closedN>1?'s are':' is'} closed in Canvas. <a href="#" data-view="closed">Ask your teacher</a>.</div>` : ''}
     </article>`;
   }).join('') || '<p class="muted">No active classes found.</p>';
+}
+
+function renderRedo(){
+  const list = state.redo.slice().sort((a,b) => (b.requested - a.requested) || (b.gain - a.gain));
+  $('#redoBadge').textContent = list.length; $('#redoBadge').hidden = !list.length;
+  const row = r => `<div class="redorow">
+    <div><a class="ttitle" href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>
+      <div class="tcourse"><span class="dot" style="background:${col(r.courseId)}"></span>${esc(r.courseName)}</div>
+      <div class="chips"><span class="chip">Your score: ${+r.score.toFixed(1)}/${r.points} (${Math.round(r.frac*100)}%)</span>
+        <span class="chip imp">Up to +${pctText(r.gain)} on ${r.inPeriod ? esc(r.periodTitle || 'this quarter') : 'your grade'}</span>
+        ${r.requested ? '<span class="chip good">Teacher asked for a redo</span>' : ''}<span class="chip">~${fmtDur(r.minutes)}</span></div></div>
+    <div><a class="btn" href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">Open in Canvas</a></div></div>`;
+  const asked = list.filter(r => r.requested), maybe = list.filter(r => !r.requested);
+  $('#redo').innerHTML = !list.length ? `<div class="card pad"><b>Nothing to redo right now.</b><p class="muted" style="margin-bottom:0">No graded assignment below 90% shows a redo or another try in Canvas. Your teacher may still allow redos. Ask them about anything you'd like to improve.</p></div>` : `
+    <p class="muted" style="margin-top:0">These are assignments that were already graded below 90%. "Up to +X%" is how much your grade could rise if you got full credit. <b>Canvas can't tell us whether your teacher will regrade</b>, so message them before spending time on one.</p>
+    ${asked.length ? `<h2>Your teacher asked you to redo these</h2><div class="card">${asked.map(row).join('')}</div>` : ''}
+    ${maybe.length ? `<h2 style="margin-top:24px">Canvas allows another try (ask your teacher first)</h2><div class="card">${maybe.slice(0, state.redoAll ? 999 : 12).map(row).join('')}</div>
+      ${maybe.length > 12 && !state.redoAll ? `<p><button class="btn" data-redoall="1">Show all ${maybe.length}</button></p>` : ''}` : ''}`;
 }
 
 function renderPlan(){
@@ -671,7 +834,7 @@ function renderClosed(){
     + (!n ? '<p class="muted">Nothing here. Every assignment that’s still missing can be submitted in Canvas.</p>' : '');
 }
 
-const VIEW_TITLES = { dash:'Dashboard', plan:'Study Plan', all:'All Work, Most Important First', closed:'Closed — Ask Your Teacher' };
+const VIEW_TITLES = { dash:'Dashboard', plan:'Study Plan', redo:'Redo for a Better Grade', all:'All Work, Most Important First', closed:'Closed — Ask Your Teacher' };
 function setView(v){
   state.view = v;
   document.querySelectorAll('.view').forEach(el => { const on = el.id === 'view-'+v; el.hidden = !on; el.classList.toggle('printme', on); });
@@ -682,7 +845,7 @@ function setView(v){
 
 function render(){
   recompute();
-  renderStats(); renderTop(); renderCourses(); renderPlan(); renderAll(); renderClosed();
+  renderBanner(); renderStats(); renderTop(); renderCourses(); renderPlan(); renderRedo(); renderAll(); renderClosed();
 }
 
 /* ---------- calendar export ---------- */
@@ -711,29 +874,44 @@ function demoData(){
   const now = new Date();
   const iso = (days,h=23,m=59) => { const d = new Date(now); d.setDate(d.getDate()+days); d.setHours(h,m,0,0); return d.toISOString(); };
   let id = 100;
+  // an assignment that still needs doing (st='missing') or is done and graded at 90% (st='done')
   const A = (name, pts, types, due, lock, st='missing') => {
     id++;
-    return { id, name, points_possible: pts, submission_types: types, published: true,
+    return { id, name, points_possible: pts, submission_types: types, published: true, allowed_attempts: -1,
       due_at: due==null?null:iso(due), lock_at: lock==null?null:iso(lock), html_url: '',
-      submission: st==='done' ? { workflow_state:'graded', submitted_at: iso(-30), score: pts*0.9 } : { workflow_state:'unsubmitted', missing: due!=null && due<0 } };
+      submission: st==='done' ? { workflow_state:'graded', submitted_at: iso(-30), score: pts*0.9, attempt:1 } : { workflow_state:'unsubmitted', missing: due!=null && due<0 } };
   };
+  // an assignment that was turned in and graded with a score
+  const G = (name, pts, score, due, o={}) => { id++;
+    return { id, name, points_possible: pts, submission_types:['online_upload'], published: true, allowed_attempts: o.attempts ?? -1,
+      due_at: iso(due), lock_at: o.lock==null?null:iso(o.lock), html_url:'',
+      submission: { workflow_state:'graded', submitted_at: iso(due), score, attempt:1, redo_request: !!o.redo } }; };
+  const T = ['online_upload'], Q = ['online_quiz'], D = ['discussion_topic'], X = ['online_text_entry'];
+  const finished = (gid, n, w=0) => ({ id:gid, group_weight:w, assignments: Array.from({length:n}, (_,i) => A('Completed work '+(i+1), 25, T, -50-i*3, null, 'done')) });
+
+  const period = { id:1, title:'Quarter 2', start_date: iso(-45,0,0), end_date: iso(20), close_date: iso(27) };
+  const pen = (cur, fin, pcur, pfin) => [{ type:'student', computed_current_score:cur, computed_final_score:fin, multiple_grading_periods_enabled:true, totals_for_all_grading_periods_option:false,
+    current_grading_period_id:1, current_grading_period_title:'Quarter 2', current_period_computed_current_score:pcur, current_period_computed_final_score:pfin }];
   const courses = [
-    { id:1, name:'English 11', course_code:'ENG11', apply_assignment_group_weights:true,  enrollments:[{type:'student',computed_current_score:71.5,computed_final_score:60.2}] },
-    { id:2, name:'Algebra II', course_code:'ALG2',  apply_assignment_group_weights:false, enrollments:[{type:'student',computed_current_score:58.2,computed_final_score:49.6}] },
-    { id:3, name:'Biology',    course_code:'BIO',   apply_assignment_group_weights:true,  enrollments:[{type:'student',computed_current_score:88}] },
+    { id:1, name:'English 11', course_code:'ENG11', apply_assignment_group_weights:true,  enrollments: pen(90.4, 81.2, 71.5, 52.9) },
+    { id:2, name:'Algebra II', course_code:'ALG2',  apply_assignment_group_weights:false, enrollments: pen(58.2, 49.6, 56.0, 41.0) },
+    { id:3, name:'Biology',    course_code:'BIO',   apply_assignment_group_weights:true,  enrollments: pen(88, 83, 86, 74) },
     { id:4, name:'US History', course_code:'HIST',  apply_assignment_group_weights:false, enrollments:[{type:'student',computed_current_score:93}] }
   ];
-  const T = ['online_upload'], Q = ['online_quiz'], D = ['discussion_topic'], X = ['online_text_entry'];
-  const finished = (gid, n, w=0) => ({ id:gid, group_weight:w, assignments: Array.from({length:n}, (_,i) => A('Completed work '+(i+1), 25, T, -50-i, null, 'done')) });
   const groupsByCourse = {
-    1: [ { id:11, group_weight:30, assignments:[ A('Research Essay: The American Dream',100,T,-20,12), A('Book Report: Gatsby',50,T,-9,null), A('Midterm Essay',60,X,-35,-5), A('Poetry Analysis',40,T,-40,null,'done') ] },
-         { id:12, group_weight:20, assignments:[ A('Vocabulary Quiz 5',20,Q,-14,null), A('Discussion: Act II',10,D,-6,null), A('Vocabulary Quiz 6',20,Q,6,null) ] }, finished(13,12,50) ],
-    2: [ { id:21, group_weight:0, assignments:[ A('Unit 4 Test',100,Q,-16,3), A('Homework 4.1\u20134.5',30,T,-12,null), A('Homework 5.1\u20135.3',30,T,-4,null), A('Unit 3 Test',100,Q,-45,-10), A('Quiz 4.2',15,Q,-18,null) ] }, finished(22,14) ],
-    3: [ { id:31, group_weight:35, assignments:[ A('Cell Respiration Lab Report',50,T,-8,null), A('Ecosystem Project',80,T,9,null), A('Chapter 7 Quiz',20,Q,-3,null) ] },
+    1: [ { id:11, group_weight:30, assignments:[ A('Research Essay: The American Dream',100,T,-20,12), A('Book Report: Gatsby',50,T,-9,null), A('Midterm Essay',60,X,-35,-5), G('Poetry Analysis',40,28,-40,{redo:true}), A('Reading Log (Quarter 1 makeup)',30,T,-70,null) ] },
+         { id:12, group_weight:20, assignments:[ A('Vocabulary Quiz 5',20,Q,-14,null), A('Discussion: Act II',10,D,-6,null), A('Vocabulary Quiz 6',20,Q,6,null), G('Vocabulary Quiz 4',20,14,-25) ] }, finished(13,12,50) ],
+    2: [ { id:21, group_weight:0, assignments:[ A('Unit 4 Test',100,Q,-16,3), A('Homework 4.1–4.5',30,T,-12,null), A('Homework 5.1–5.3',30,T,-4,null), A('Unit 3 Test',100,Q,-45,-10), A('Quiz 4.2',15,Q,-18,null), G('Unit 2 Test',100,71,-32), G('Quiz 4.1',15,15,-34) ] }, finished(22,14) ],
+    3: [ { id:31, group_weight:35, assignments:[ A('Cell Respiration Lab Report',50,T,-8,null), A('Ecosystem Project',80,T,9,null), A('Chapter 7 Quiz',20,Q,-3,null), G('Lab: Photosynthesis',50,36,-28,{attempts:1}) ] },
          { id:32, group_weight:15, assignments:[ A('Textbook Notes Ch. 8',10,T,-2,null), A('Lab Safety Quiz',10,Q,-60,null,'done') ] }, finished(33,10,50) ],
-    4: [ { id:41, group_weight:0, assignments:[ A('Primary Source Reflection',25,X,-7,null), A('Discussion: Reconstruction',10,D,-1,null), A('Map Quiz',15,Q,-22,null) ] }, finished(42,16) ]
+    4: [ { id:41, group_weight:0, assignments:[ A('Primary Source Reflection',25,X,-7,null), A('Discussion: Reconstruction',10,D,-1,null), A('Map Quiz',15,Q,-22,null), G('Map Skills Quiz',20,13,-30) ] }, finished(42,16) ]
   };
-  return { courses, groupsByCourse, warnings:[] };
+  // the current quarter's slice of each class (the real Canvas does this when asked for one grading period)
+  const pStart = new Date(period.start_date), pEnd = new Date(period.end_date);
+  const inP = a => a.due_at == null || (new Date(a.due_at) >= pStart && new Date(a.due_at) <= pEnd);
+  const periodGroupsByCourse = {}, periodsByCourse = {};
+  [1,2,3].forEach(cid => { periodGroupsByCourse[cid] = groupsByCourse[cid].map(g => ({ ...g, assignments: g.assignments.filter(inP) })); periodsByCourse[cid] = [period]; });
+  return { courses, groupsByCourse, periodGroupsByCourse, periodsByCourse, warnings:[] };
 }
 
 /* ---------- wiring ---------- */
@@ -770,6 +948,7 @@ async function run(isDemo){
     }
     const now = new Date();
     Object.assign(state, buildTasks(data, now), { courses:data.courses, warnings:data.warnings, loadedAt:now });
+    state.period = findPeriod(data);
     state.colors = {};
     data.courses.forEach((c,i) => { state.colors[c.id] = (data.colors && data.colors[c.id]) || PALETTE[i % PALETTE.length]; });
     $('#token').value = '';
@@ -787,7 +966,7 @@ async function run(isDemo){
 }
 
 function disconnect(){
-  state.token = ''; state.base = ''; state.tasks = []; state.closed = []; state.offline = []; state.plan = null; state.view = 'dash'; state.filter = 'all'; state.expanded = new Set();
+  state.token = ''; state.base = ''; state.tasks = []; state.closed = []; state.offline = []; state.redo = []; state.redoAll = false; state.period = null; state.plan = null; state.view = 'dash'; state.filter = 'all'; state.expanded = new Set();
   $('#token').value = ''; $('#app').hidden = true; $('#connect').hidden = false; $('#shell').classList.add('nonav'); showConnectError('');
 }
 
@@ -814,6 +993,7 @@ $('#settings').addEventListener('change', () => { readSettings(); render(); });
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-view]'); if (v) { e.preventDefault(); setView(v.dataset.view); return; }
   const f = e.target.closest('[data-filter]'); if (f) { state.filter = f.dataset.filter; renderAll(); return; }
+  if (e.target.closest('[data-redoall]')) { state.redoAll = true; renderRedo(); return; }
   const m = e.target.closest('[data-more]'); if (m) { const id = Number(m.dataset.more); state.expanded.has(id) ? state.expanded.delete(id) : state.expanded.add(id); renderCourses(); }
 });
 document.addEventListener('change', e => {
