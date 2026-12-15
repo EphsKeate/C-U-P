@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://catch-up-planner.YOUR-SUBDOMAIN.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://catch-up-planner.29keateephs.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Catch-Up Planner</title>
 <meta name="description" content="Connect your Canvas account to see missing assignments ranked by importance, class by class, with a day-by-day plan to catch up.">
 <meta name="referrer" content="no-referrer">
@@ -331,7 +331,7 @@ class ApiError extends Error { constructor(kind, msg, status){ super(msg); this.
 const SCHOOL_BASE = 'https://washk12.instructure.com';   // used for links back to Canvas
 // The planner talks to Canvas through its connection service (a Cloudflare Worker), because
 // washk12.instructure.com doesn't allow other web pages to call it directly.
-const API_BASE = 'https://catch-up-planner.YOUR-SUBDOMAIN.workers.dev';
+const API_BASE = 'https://catch-up-planner.29keateephs.workers.dev';
 const API_ORIGIN = new URL(API_BASE).origin;
 function nextLink(h){
   if (!h) return null;
