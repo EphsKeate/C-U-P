@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://washk12.instructure.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://catch-up-planner.YOUR-SUBDOMAIN.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Catch-Up Planner</title>
 <meta name="description" content="Connect your Canvas account to see missing assignments ranked by importance, class by class, with a day-by-day plan to catch up.">
 <meta name="referrer" content="no-referrer">
@@ -213,7 +213,7 @@
         </details>
         <details>
           <summary>Is my key safe?</summary>
-          <p class="muted small">Treat the key like a password. This page runs entirely in your browser: your key is sent only to washk12.instructure.com (this page is locked to that one site), is kept in memory only (never saved, never sent anywhere else), and disappears when you close or reload the tab. This tool only <i>reads</i> your courses and assignments; it can't submit or change anything. When you're done, delete the token in Canvas → Settings → Approved Integrations.</p>
+          <p class="muted small">Treat the key like a password. Your key stays in your browser's memory and disappears when you close or reload the tab. When you press Load, it travels over a secure connection through this planner's own connection service (a small free Cloudflare Worker run by the site owner) to washk12.instructure.com, and nowhere else. That service passes it along without storing or logging it. The page is locked so it can only contact that service. This tool only <i>reads</i> your courses and assignments; it can't submit or change anything. When you're done, delete the token in Canvas → Settings → Approved Integrations.</p>
         </details>
         <p class="muted small" style="margin-bottom:0">Independent study tool that works with your Canvas account. It is not made by or affiliated with Instructure.</p>
       </div>
@@ -328,28 +328,24 @@ function loadSettings(){
 /* ---------- Canvas API ---------- */
 class ApiError extends Error { constructor(kind, msg, status){ super(msg); this.kind = kind; this.status = status; } }
 
-const SCHOOL_BASE = 'https://washk12.instructure.com';
-function normalizeBase(input){
-  let s = (input||'').trim();
-  if (!s) throw new ApiError('input','Enter your school\u2019s Canvas address, for example yourschool.instructure.com');
-  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'https://' + s;
-  let u; try { u = new URL(s); } catch { throw new ApiError('input','That doesn\u2019t look like a web address.'); }
-  if (u.protocol !== 'https:') throw new ApiError('input','The Canvas address must use https://');
-  if (u.username || u.password) throw new ApiError('input','Remove the username/password from the address.');
-  return u.origin;
-}
+const SCHOOL_BASE = 'https://washk12.instructure.com';   // used for links back to Canvas
+// The planner talks to Canvas through its connection service (a Cloudflare Worker), because
+// washk12.instructure.com doesn't allow other web pages to call it directly.
+const API_BASE = 'https://catch-up-planner.YOUR-SUBDOMAIN.workers.dev';
+const API_ORIGIN = new URL(API_BASE).origin;
 function nextLink(h){
   if (!h) return null;
   for (const part of h.split(',')) { const m = part.match(/<([^>]+)>\s*;\s*rel="next"/); if (m) return m[1]; }
   return null;
 }
 async function apiGetAll(path){
-  let url = state.base + path; const out = []; let pages = 0;
+  if (API_BASE.includes('YOUR-SUBDOMAIN')) throw new ApiError('config','This planner isn\u2019t fully set up yet (connection service address missing). Tell your teacher.');
+  let url = API_BASE + path; const out = []; let pages = 0;
   while (url && pages++ < 40) {
-    // never send the key anywhere except the Canvas site the student typed
-    if (new URL(url).origin !== state.base) throw new ApiError('net','Stopped: Canvas pointed to a different website, and your key is only ever sent to washk12.instructure.com.');
+    // never send the key anywhere except the planner's own connection service
+    if (new URL(url).origin !== API_ORIGIN) throw new ApiError('net','Stopped: the response pointed to a different website, and your key is only ever sent to the planner\u2019s connection service.');
     let r;
-    try { r = await fetch(url, { headers:{ Authorization:'Bearer '+state.token, Accept:'application/json' }, credentials:'omit', cache:'no-store' }); }
+    try { r = await fetch(url, { headers:{ Authorization:'Bearer '+state.token, Accept:'application/json' }, credentials:'omit' }); }
     catch { throw new ApiError('net','Couldn\u2019t reach Canvas.'); }
     if (r.status === 401) throw new ApiError('auth','Canvas didn\u2019t accept that key.', 401);
     if (!r.ok) throw new ApiError('http','Canvas returned an error ('+r.status+').', r.status);
@@ -730,7 +726,8 @@ function showConnectError(msg){ const e = $('#connectErr'); e.textContent = msg;
 
 function friendly(e){
   if (e.kind === 'auth') return 'Canvas didn’t accept that key. Check that you copied the whole thing, that it hasn’t expired, and that you created it while logged in at washk12.instructure.com.';
-  if (e.kind === 'net') return (e.message || 'Couldn’t reach Canvas.') + ' Check your internet connection and try again. If it keeps happening, your school may block this kind of access from a web page. Ask your teacher or school tech office.';
+  if (e.kind === 'net') return (e.message || 'Couldn\u2019t reach Canvas.') + ' Check your internet connection and try again. If it keeps happening, tell your teacher.';
+  if (e.kind === 'config') return e.message;
   if (e.kind === 'http') return e.message + (e.status === 403 ? ' Your school may not allow tokens to read this information.' : '');
   if (e.kind === 'input') return e.message;
   return 'Something went wrong: ' + e.message;
