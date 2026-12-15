@@ -123,6 +123,7 @@
   .cmeta div{padding:9px 2px;border-right:1px solid #e3e6e8}
   .cmeta div:last-child{border-right:0}
   .cmeta b{display:block;font-size:16px} .cmeta span{font-size:11.5px;color:var(--muted)}
+  .gnote{font-size:12.5px;padding:8px 14px;background:#f3f7fb;border-bottom:1px solid #e3e6e8;color:#2d3b45}
   .items{list-style:none;margin:0;padding:0 14px}
   .items li{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:10px 0;border-top:1px solid #eceff1}
   .items li:first-child{border-top:0}
@@ -326,6 +327,7 @@ function loadSettings(){
 }
 
 /* ---------- Canvas API ---------- */
+let lastKey = { len: 0, tilde: true };
 class ApiError extends Error { constructor(kind, msg, status){ super(msg); this.kind = kind; this.status = status; } }
 
 const SCHOOL_BASE = 'https://washk12.instructure.com';   // used for links back to Canvas
@@ -347,7 +349,10 @@ async function apiGetAll(path){
     let r;
     try { r = await fetch(url, { headers:{ Authorization:'Bearer '+state.token, Accept:'application/json' }, credentials:'omit' }); }
     catch { throw new ApiError('net','Couldn\u2019t reach Canvas.'); }
-    if (r.status === 401) throw new ApiError('auth','Canvas didn\u2019t accept that key.', 401);
+    if (r.status === 401) {
+      let detail = ''; try { const j = await r.json(); detail = String((j.errors && j.errors[0] && j.errors[0].message) || j.message || '').slice(0, 160); } catch {}
+      const err = new ApiError('auth','Canvas didn\u2019t accept that key.', 401); err.detail = detail; throw err;
+    }
     if (!r.ok) throw new ApiError('http','Canvas returned an error ('+r.status+').', r.status);
     const data = await r.json();
     Array.isArray(data) ? out.push(...data) : out.push(data);
@@ -357,7 +362,7 @@ async function apiGetAll(path){
 }
 
 async function loadFromCanvas(){
-  const courses = await apiGetAll('/api/v1/courses?enrollment_state=active&enrollment_type=student&include[]=total_scores&include[]=term&per_page=100');
+  const courses = await apiGetAll('/api/v1/courses?enrollment_state=active&enrollment_type=student&include[]=total_scores&include[]=current_grading_period_scores&include[]=term&per_page=100');
   const usable = courses.filter(c => c && c.id && c.name && !c.access_restricted_by_date);
   const warnings = [];
   const groupsByCourse = {};
@@ -543,9 +548,19 @@ const chips = t => `<div class="chips">${t.facts.map(f => `<span class="chip ${f
 const titleLink = t => `<a class="ttitle" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener noreferrer">${esc(t.title)}</a>`;
 const doneBox = t => `<input type="checkbox" data-done="${esc(t.id)}" ${t.isDone?'checked':''} aria-label="Mark ${esc(t.title)} as done">`;
 
-function courseGrade(c){
+function courseGrades(c){
   const enr = (c.enrollments||[]).find(e => /student/i.test(e.type||e.role||'')) || (c.enrollments||[])[0] || {};
-  return enr.computed_current_score ?? null;
+  const n = v => (v == null || v === '') ? null : Number(v);
+  return { current:n(enr.computed_current_score), final:n(enr.computed_final_score), override:n(enr.override_score),
+           periodCurrent:n(enr.current_period_computed_current_score), periodFinal:n(enr.current_period_computed_final_score),
+           periodOverride:n(enr.current_period_override_score), periodTitle:enr.current_grading_period_title || '' };
+}
+function gradeNotes(g){
+  const out = [], differs = (a,b) => a != null && b != null && Math.abs(a-b) >= 0.5;
+  if (differs(g.final, g.current)) out.push(`Counting missing work as 0, Canvas calculates <b>${Math.round(g.final)}%</b>.`);
+  if (g.override != null) out.push(`Your teacher set a grade override of <b>${Math.round(g.override)}%</b>.`);
+  if (g.periodCurrent != null && differs(g.periodCurrent, g.current)) out.push(`${esc(g.periodTitle || 'Current grading period')}: <b>${Math.round(g.periodCurrent)}%</b>${differs(g.periodFinal, g.periodCurrent) ? ` (<b>${Math.round(g.periodFinal)}%</b> with missing work as 0)` : ''}.`);
+  return out;
 }
 
 function renderStats(){
@@ -590,17 +605,18 @@ function renderCourses(){
     return { c, open, top: open.length ? open[0].score : -1, closedN: state.closed.filter(x => x.courseId === c.id).length };
   }).sort((a,b) => b.top - a.top);
   $('#courseGrid').innerHTML = cards.map(({c, open, closedN}) => {
-    const color = col(c.id), ink = textOn(color), g = courseGrade(c);
+    const color = col(c.id), ink = textOn(color), gr = courseGrades(c), g = gr.current, notes = gradeNotes(gr);
     const work = open.reduce((s,t) => s + t.minutes, 0), worth = open.reduce((s,t) => s + t.impactPct, 0);
     const shown = state.expanded.has(c.id) ? open : open.slice(0, 4);
     return `<article class="ccard ${open.length ? '' : 'done-card'}">
       <div class="chero" style="background:${color};color:${ink}"><div class="ccode">${esc(c.course_code || '')}</div><div class="cname">${esc(c.name)}</div></div>
       <div class="cmeta">
-        <div><b>${g == null ? '–' : Math.round(g)+'%'}</b><span>grade now</span></div>
+        <div><b>${g == null ? '–' : Math.round(g)+'%'}</b><span>graded work</span></div>
         <div><b>${open.length}</b><span>to do</span></div>
         <div><b>${open.length ? fmtDur(work) : '–'}</b><span>of work</span></div>
         <div><b>${open.length ? pctText(worth) : '–'}</b><span>of grade</span></div>
       </div>
+      ${notes.length ? `<div class="gnote">${notes.join(' ')} <span class="muted">Finishing missing work moves your grade toward the higher number.</span></div>` : ''}
       ${open.length ? `<ul class="items">${shown.map(t => `
         <li>${doneBox(t)}<div><div class="toprow">${titleLink(t)}${pill(t)}</div>${chips(t)}</div></li>`).join('')}</ul>
         ${open.length > 4 ? `<button class="btn link more" data-more="${c.id}">${state.expanded.has(c.id) ? 'Show fewer' : `Show ${open.length-4} more`}</button>` : '<div style="height:10px"></div>'}`
@@ -702,8 +718,8 @@ function demoData(){
       submission: st==='done' ? { workflow_state:'graded', submitted_at: iso(-30), score: pts*0.9 } : { workflow_state:'unsubmitted', missing: due!=null && due<0 } };
   };
   const courses = [
-    { id:1, name:'English 11', course_code:'ENG11', apply_assignment_group_weights:true,  enrollments:[{type:'student',computed_current_score:71.5}] },
-    { id:2, name:'Algebra II', course_code:'ALG2',  apply_assignment_group_weights:false, enrollments:[{type:'student',computed_current_score:58.2}] },
+    { id:1, name:'English 11', course_code:'ENG11', apply_assignment_group_weights:true,  enrollments:[{type:'student',computed_current_score:71.5,computed_final_score:60.2}] },
+    { id:2, name:'Algebra II', course_code:'ALG2',  apply_assignment_group_weights:false, enrollments:[{type:'student',computed_current_score:58.2,computed_final_score:49.6}] },
     { id:3, name:'Biology',    course_code:'BIO',   apply_assignment_group_weights:true,  enrollments:[{type:'student',computed_current_score:88}] },
     { id:4, name:'US History', course_code:'HIST',  apply_assignment_group_weights:false, enrollments:[{type:'student',computed_current_score:93}] }
   ];
@@ -725,7 +741,10 @@ function setBusy(b){ $('#goBtn').disabled = b; $('#demoBtn').disabled = b; $('#r
 function showConnectError(msg){ const e = $('#connectErr'); e.textContent = msg; e.hidden = !msg; }
 
 function friendly(e){
-  if (e.kind === 'auth') return 'Canvas didn’t accept that key. Check that you copied the whole thing, that it hasn’t expired, and that you created it while logged in at washk12.instructure.com.';
+  if (e.kind === 'auth') {
+    const hint = lastKey.len ? ` The page received a key that is ${lastKey.len} characters long${lastKey.tilde ? '' : ' and has no ~ in it (real Canvas keys do, so this may be the wrong thing or only part of the key)'}.` : '';
+    return 'Canvas didn\u2019t accept that key.' + (e.detail ? ' Canvas said: \u201c' + e.detail + '\u201d.' : '') + hint + ' Try creating a new key (Account \u2192 Settings \u2192 + New Access Token while logged in at washk12.instructure.com), copy the whole key, and paste it again.';
+  }
   if (e.kind === 'net') return (e.message || 'Couldn\u2019t reach Canvas.') + ' Check your internet connection and try again. If it keeps happening, tell your teacher.';
   if (e.kind === 'config') return e.message;
   if (e.kind === 'http') return e.message + (e.status === 403 ? ' Your school may not allow tokens to read this information.' : '');
@@ -741,7 +760,9 @@ async function run(isDemo){
     else {
       if (!state.token) {
         state.base = SCHOOL_BASE;
-        state.token = $('#token').value.trim();
+        const unquote = t => t.replace(/^["'`\u201c\u2018]+|["'`\u201d\u2019]+$/g,'').trim();
+        state.token = unquote(unquote($('#token').value.trim()).replace(/^bearer\s+/i,'')).replace(/\s+/g,'');
+        lastKey = { len: state.token.length, tilde: state.token.includes('~') };
         if (!state.token) throw new ApiError('input','Paste your Canvas API key.');
       }
       state.demo = false;
