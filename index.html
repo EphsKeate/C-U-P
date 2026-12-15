@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://washk12.instructure.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Catch-Up Planner</title>
 <meta name="description" content="Connect your Canvas account to see missing assignments ranked by importance, class by class, with a day-by-day plan to catch up.">
 <meta name="referrer" content="no-referrer">
@@ -191,8 +191,7 @@
         <h1>Catch-Up Planner</h1>
         <p class="muted" style="margin-top:0">See everything you still owe, class by class, ranked by what matters most, with a day-by-day plan to finish before the new semester.</p>
         <form id="connectForm" autocomplete="off">
-          <label class="f" for="host">Your school's Canvas address</label>
-          <input type="text" id="host" placeholder="yourschool.instructure.com" inputmode="url" autocapitalize="off" spellcheck="false">
+          <p style="margin:14px 0 0"><span class="muted small">Canvas site</span><br><b>washk12.instructure.com</b></p>
           <label class="f" for="token">Your Canvas API key (access token)</label>
           <input type="password" id="token" placeholder="Paste your key here" autocomplete="off" spellcheck="false">
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
@@ -204,7 +203,7 @@
         <details>
           <summary>How do I get my API key?</summary>
           <ol>
-            <li>Log in to Canvas in your browser.</li>
+            <li>Log in to Canvas at <b>washk12.instructure.com</b> in your browser.</li>
             <li>Click <b>Account</b> (left sidebar) → <b>Settings</b>.</li>
             <li>Scroll to <b>Approved Integrations</b> and click <b>+ New Access Token</b>.</li>
             <li>Purpose: "Catch-up planner". Set an expiry a few weeks out. Click <b>Generate Token</b>.</li>
@@ -214,7 +213,7 @@
         </details>
         <details>
           <summary>Is my key safe?</summary>
-          <p class="muted small">Treat the key like a password. This page runs entirely in your browser: your key is sent only to the Canvas address you typed, is kept in memory only (never saved, never sent anywhere else), and disappears when you close or reload the tab. This tool only <i>reads</i> your courses and assignments; it can't submit or change anything. When you're done, delete the token in Canvas → Settings → Approved Integrations.</p>
+          <p class="muted small">Treat the key like a password. This page runs entirely in your browser: your key is sent only to washk12.instructure.com (this page is locked to that one site), is kept in memory only (never saved, never sent anywhere else), and disappears when you close or reload the tab. This tool only <i>reads</i> your courses and assignments; it can't submit or change anything. When you're done, delete the token in Canvas → Settings → Approved Integrations.</p>
         </details>
         <p class="muted small" style="margin-bottom:0">Independent study tool that works with your Canvas account. It is not made by or affiliated with Instructure.</p>
       </div>
@@ -329,6 +328,7 @@ function loadSettings(){
 /* ---------- Canvas API ---------- */
 class ApiError extends Error { constructor(kind, msg, status){ super(msg); this.kind = kind; this.status = status; } }
 
+const SCHOOL_BASE = 'https://washk12.instructure.com';
 function normalizeBase(input){
   let s = (input||'').trim();
   if (!s) throw new ApiError('input','Enter your school\u2019s Canvas address, for example yourschool.instructure.com');
@@ -347,7 +347,7 @@ async function apiGetAll(path){
   let url = state.base + path; const out = []; let pages = 0;
   while (url && pages++ < 40) {
     // never send the key anywhere except the Canvas site the student typed
-    if (new URL(url).origin !== state.base) throw new ApiError('net','Stopped: Canvas pointed to a different website, and your key is only sent to the address you entered.');
+    if (new URL(url).origin !== state.base) throw new ApiError('net','Stopped: Canvas pointed to a different website, and your key is only ever sent to washk12.instructure.com.');
     let r;
     try { r = await fetch(url, { headers:{ Authorization:'Bearer '+state.token, Accept:'application/json' }, credentials:'omit', cache:'no-store' }); }
     catch { throw new ApiError('net','Couldn\u2019t reach Canvas.'); }
@@ -729,8 +729,8 @@ function setBusy(b){ $('#goBtn').disabled = b; $('#demoBtn').disabled = b; $('#r
 function showConnectError(msg){ const e = $('#connectErr'); e.textContent = msg; e.hidden = !msg; }
 
 function friendly(e){
-  if (e.kind === 'auth') return 'Canvas didn’t accept that key. Check that you copied the whole thing, that it hasn’t expired, and that the address matches the Canvas site you got it from.';
-  if (e.kind === 'net') return (e.message || 'Couldn’t reach Canvas.') + ' Check the address (it should look like yourschool.instructure.com). If it’s right, your school may block this kind of access from a web page. Ask your teacher or school tech office.';
+  if (e.kind === 'auth') return 'Canvas didn’t accept that key. Check that you copied the whole thing, that it hasn’t expired, and that you created it while logged in at washk12.instructure.com.';
+  if (e.kind === 'net') return (e.message || 'Couldn’t reach Canvas.') + ' Check your internet connection and try again. If it keeps happening, your school may block this kind of access from a web page. Ask your teacher or school tech office.';
   if (e.kind === 'http') return e.message + (e.status === 403 ? ' Your school may not allow tokens to read this information.' : '');
   if (e.kind === 'input') return e.message;
   return 'Something went wrong: ' + e.message;
@@ -743,7 +743,7 @@ async function run(isDemo){
     if (isDemo) { state.demo = true; state.base = 'https://demo.instructure.com'; state.token = ''; data = demoData(); }
     else {
       if (!state.token) {
-        state.base = normalizeBase($('#host').value);
+        state.base = SCHOOL_BASE;
         state.token = $('#token').value.trim();
         if (!state.token) throw new ApiError('input','Paste your Canvas API key.');
       }
