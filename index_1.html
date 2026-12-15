@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Catch-Up Planner</title>
+<meta name="description" content="Connect your Canvas account to see missing assignments ranked by importance, class by class, with a day-by-day plan to catch up.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232d3b45'/%3E%3Cpath d='M9 16.5l5 5 9-10' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --nav:#2d3b45; --nav-hover:#3d4f5b; --ink:#2d3b45; --muted:#5d6b75; --line:#c7cdd1; --soft:#f5f5f5;
+    --link:#0770a3; --focus:#0770a3; --ok:#0b874b; --bad:#d0021b;
+    --crit:#c62828; --crit-bg:#fdecea; --high:#b45309; --high-bg:#fff1e0; --med:#7a5d00; --med-bg:#fff8d6; --low:#1b6b3a; --low-bg:#e7f4ec;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font:15px/1.45 "Lato","Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:#fff}
+  a{color:var(--link)} a:hover{text-decoration:underline}
+  a,button,input,summary{outline-offset:2px}
+  :focus-visible{outline:3px solid var(--focus)}
+  [hidden]{display:none!important}
+  button{font:inherit;color:inherit;cursor:pointer}
+
+  /* ---- shell + global nav (left) ---- */
+  .shell{display:flex;min-height:100vh}
+  .shell.nonav .gnav{display:none}
+  .gnav{width:96px;flex:none;background:var(--nav);color:#fff;display:flex;flex-direction:column;align-items:stretch;position:sticky;top:0;height:100vh;padding-bottom:10px}
+  .brand{white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 4px 14px;font-size:11px;font-weight:700;letter-spacing:.04em;border-bottom:1px solid #4a5b67;margin-bottom:6px}
+  .brand .logo{width:38px;height:38px;border-radius:10px;background:#fff;color:var(--nav);display:grid;place-items:center}
+  .navbtn{background:none;border:0;border-left:4px solid transparent;color:#e6ebee;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 4px;font-size:11.5px;font-weight:600;position:relative;text-align:center}
+  .navbtn svg{width:24px;height:24px;fill:currentColor}
+  .navbtn:hover{background:var(--nav-hover)}
+  .navbtn[aria-current=page]{background:#fff;color:var(--nav);border-left-color:var(--nav)}
+  .navbtn .badge{position:absolute;top:6px;right:16px;background:var(--bad);color:#fff;border-radius:999px;font-size:10.5px;min-width:18px;padding:0 5px;line-height:18px}
+  .navspace{flex:1}
+  .content{flex:1;min-width:0}
+  .page{max-width:1320px;margin:0 auto;padding:22px 28px 60px}
+  @media(max-width:820px){
+    .shell{flex-direction:column}
+    .gnav{width:100%;height:auto;position:sticky;z-index:5;flex-direction:row;overflow-x:auto;padding:0}
+    .brand{flex-direction:row;border:0;margin:0;padding:6px 12px;font-size:12px}
+    .brand .logo{width:30px;height:30px}
+    .navbtn{flex:none;border-left:0;border-bottom:4px solid transparent;padding:8px 14px}
+    .navbtn[aria-current=page]{border-bottom-color:var(--nav);border-left-color:transparent}
+    .navbtn .badge{right:6px}
+    .navspace{display:none}
+    .page{padding:16px 14px 50px}
+  }
+
+  /* ---- page head ---- */
+  .pagehead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 18px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:18px}
+  h1{margin:0;font-size:26px;font-weight:700}
+  h2{margin:0 0 10px;font-size:19px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .card{border:1px solid var(--line);border-radius:6px;background:#fff}
+  .pad{padding:16px 18px}
+  .btn{border:1px solid var(--line);background:var(--soft);border-radius:4px;padding:8px 14px;font-weight:600}
+  .btn:hover{background:#e8eaec}
+  .btn.primary{background:#0770a3;border-color:#0770a3;color:#fff}
+  .btn.primary:hover{background:#065d87}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn.link{border:0;background:none;color:var(--link);padding:6px 0}
+  .alert{border-radius:4px;padding:10px 14px;margin:0 0 16px;border-left:5px solid}
+  .alert.err{background:var(--crit-bg);border-color:var(--crit);color:#7f1d1d}
+  .alert.warn{background:var(--med-bg);border-color:#d4a300;color:#5c4500}
+
+  /* ---- connect ---- */
+  #connect{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(180deg,#eef2f5,#fff)}
+  .connectbox{width:100%;max-width:640px}
+  .connectbox h1{font-size:30px;margin-bottom:4px}
+  label.f{display:block;font-weight:700;font-size:13.5px;margin:14px 0 4px}
+  input[type=text],input[type=password],input[type=date],input[type=time],input[type=number]{width:100%;padding:9px 10px;border:1px solid #8d959a;border-radius:4px;font:inherit;background:#fff;color:inherit}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700;color:var(--link)}
+  details ol{margin:8px 0 0 20px;padding:0}
+
+  /* ---- severity pills + chips ---- */
+  .pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;border:1px solid}
+  .pill.critical{background:var(--crit-bg);color:var(--crit);border-color:#f2b8b5}
+  .pill.high{background:var(--high-bg);color:var(--high);border-color:#f4c88f}
+  .pill.medium{background:var(--med-bg);color:var(--med);border-color:#ecd27a}
+  .pill.low{background:var(--low-bg);color:var(--low);border-color:#a9d7bb}
+  .chips{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+  .chip{font-size:12.5px;padding:0 7px;border-radius:4px;background:#eef1f3;color:#394650;white-space:nowrap}
+  .chip.late{background:var(--crit-bg);color:var(--crit);font-weight:700}
+  .chip.warn{background:var(--high-bg);color:var(--high);font-weight:700}
+  .chip.imp{background:#e8f1fa;color:#0a5a8a;font-weight:700}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:baseline}
+
+  /* ---- dashboard ---- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+  .stat b{display:block;font-size:26px;line-height:1.15}
+  .stat span{font-size:13px;color:var(--muted)}
+  .stat.good b{color:var(--ok)} .stat.bad b{color:var(--crit)}
+  .dashgrid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:26px;align-items:start}
+  .dashgrid aside{grid-column:2;grid-row:1;position:sticky;top:14px}
+  .dashgrid .main{grid-column:1;grid-row:1;min-width:0}
+  @media(max-width:1060px){.dashgrid{grid-template-columns:minmax(0,1fr)}.dashgrid aside,.dashgrid .main{grid-column:1;grid-row:auto;position:static}}
+
+  .todo{border-top:5px solid var(--crit)}
+  .todo h2{display:flex;justify-content:space-between;align-items:baseline;margin:0}
+  .todo ol{list-style:none;margin:8px 0 0;padding:0}
+  .todo li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:10px 0;border-top:1px solid #e3e6e8}
+  .rank{width:24px;height:24px;border-radius:50%;background:var(--nav);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:1px}
+  .ttitle{font-weight:700;color:var(--ink);text-decoration:none}
+  a.ttitle{color:var(--link)}
+  .tcourse{font-size:13px;color:var(--muted)}
+  .toprow{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .side2{margin-top:18px}
+  .today li{display:grid;grid-template-columns:132px 1fr;gap:8px;padding:9px 0;border-top:1px solid #e3e6e8}
+  .today .tm{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+  @media(max-width:420px){.cards{grid-template-columns:minmax(0,1fr)}}
+  .ccard{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+  .chero{padding:14px 16px 12px;min-height:84px;display:flex;flex-direction:column;justify-content:flex-end}
+  .chero .ccode{font-size:12.5px;font-weight:700;opacity:.9;letter-spacing:.03em}
+  .chero .cname{font-size:19px;font-weight:800;line-height:1.2}
+  .cmeta{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #e3e6e8;text-align:center}
+  .cmeta div{padding:9px 2px;border-right:1px solid #e3e6e8}
+  .cmeta div:last-child{border-right:0}
+  .cmeta b{display:block;font-size:16px} .cmeta span{font-size:11.5px;color:var(--muted)}
+  .items{list-style:none;margin:0;padding:0 14px}
+  .items li{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:10px 0;border-top:1px solid #eceff1}
+  .items li:first-child{border-top:0}
+  .items .toprow{margin-bottom:0}
+  .more{margin:2px 14px 12px;text-align:left}
+  .caught{padding:14px 16px;color:var(--low);font-weight:700}
+  .ccard.done-card{opacity:.85}
+  input[type=checkbox]{width:18px;height:18px;margin:2px 0 0;accent-color:#0770a3}
+
+  /* ---- lists / tables ---- */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .fchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 13px;font-weight:700;font-size:13.5px}
+  .fchip[aria-pressed=true]{background:var(--nav);border-color:var(--nav);color:#fff}
+  .fchip .dot{margin-right:5px}
+  .row-item{display:grid;grid-template-columns:34px 92px 1fr 96px 30px;gap:12px;align-items:start;padding:12px 16px;border-top:1px solid #e3e6e8}
+  .row-item:first-child{border-top:0}
+  .row-item.done{opacity:.5} .row-item.done .ttitle{text-decoration:line-through}
+  .row-item .why{font-size:13px;color:var(--muted);margin-top:3px}
+  .bar{width:5px;align-self:stretch;border-radius:3px}
+  .est{width:78px!important;padding:5px 6px!important}
+  .estl{font-size:11.5px;color:var(--muted);display:block}
+  @media(max-width:700px){.row-item{grid-template-columns:30px 1fr 30px}.row-item .rk{grid-column:1;grid-row:1}.row-item .sevc{grid-column:2;grid-row:1}.row-item .body{grid-column:2;grid-row:2}.row-item .estc{grid-column:2;grid-row:3}.row-item .dn{grid-column:3;grid-row:1}}
+  .tbl{width:100%;border-collapse:collapse} .tbl th,.tbl td{padding:10px 12px;border-top:1px solid #e3e6e8;text-align:left;vertical-align:top} .tbl th{font-size:12.5px;color:var(--muted);background:var(--soft);border-top:0}
+
+  /* ---- plan ---- */
+  .settings .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:end}
+  .hours{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:8px}
+  .hours label{display:block;text-align:center;font-weight:700;font-size:13px;margin-bottom:3px}
+  @media(max-width:700px){.settings .row3{grid-template-columns:1fr}.hours{grid-template-columns:repeat(4,1fr)}}
+  .day{margin:18px 0}
+  .day h3{margin:0;padding:8px 14px;background:var(--soft);border:1px solid var(--line);border-radius:6px 6px 0 0;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .day h3 small{font-weight:400;color:var(--muted)}
+  .day.today h3{background:var(--nav);color:#fff;border-color:var(--nav)} .day.today h3 small{color:#d5dce0}
+  .blocks{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-top:0;border-radius:0 0 6px 6px}
+  .blocks li{display:grid;grid-template-columns:6px 22px 150px 1fr auto;gap:12px;padding:10px 14px 10px 0;border-top:1px solid #e3e6e8;align-items:start}
+  .blocks li:first-child{border-top:0}
+  .blocks .bar{margin:0}
+  .time{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  @media(max-width:700px){.blocks li{grid-template-columns:6px 22px 1fr}.blocks .time,.blocks .what,.blocks .sevcell{grid-column:3}}
+  .legend{font-size:13px;color:var(--muted);margin-top:14px}
+  .legend .pill{margin-right:4px}
+
+  @media print{
+    .gnav,.pagehead .btnrow,.stats,#settings,#fitMsg,.noprint{display:none!important}
+    .page{padding:0} .view{display:none} .view.printme{display:block!important}
+  }
+</style>
+</head>
+<body>
+<div class="shell nonav" id="shell">
+  <nav class="gnav" aria-label="Catch-Up Planner">
+    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></div>Catch-Up</div>
+    <button class="navbtn" data-view="dash" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>Dashboard</button>
+    <button class="navbtn" data-view="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5z"/></svg>Study Plan</button>
+    <button class="navbtn" data-view="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zM4 17h2v2H4zm4 0h12v2H8z"/></svg>All Work</button>
+    <button class="navbtn" data-view="closed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9z"/></svg>Closed<span class="badge" id="closedBadge" hidden></span></button>
+    <div class="navspace"></div>
+    <button class="navbtn" id="refreshBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>Refresh</button>
+    <button class="navbtn" id="disconnectBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l1.4-1.4L8.8 13H20v-2H8.8l2.6-2.6L10 7l-5 5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4z"/></svg>Sign out</button>
+  </nav>
+
+  <div class="content">
+    <!-- CONNECT -->
+    <section id="connect">
+      <div class="connectbox card pad">
+        <h1>Catch-Up Planner</h1>
+        <p class="muted" style="margin-top:0">See everything you still owe, class by class, ranked by what matters most, with a day-by-day plan to finish before the new semester.</p>
+        <form id="connectForm" autocomplete="off">
+          <label class="f" for="host">Your school's Canvas address</label>
+          <input type="text" id="host" placeholder="yourschool.instructure.com" inputmode="url" autocapitalize="off" spellcheck="false">
+          <label class="f" for="token">Your Canvas API key (access token)</label>
+          <input type="password" id="token" placeholder="Paste your key here" autocomplete="off" spellcheck="false">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+            <button class="btn primary" id="goBtn" type="submit">Load my assignments</button>
+            <button class="btn" type="button" id="demoBtn">Try it with demo data</button>
+          </div>
+          <div id="connectErr" class="alert err" hidden role="alert" style="margin-top:14px"></div>
+        </form>
+        <details>
+          <summary>How do I get my API key?</summary>
+          <ol>
+            <li>Log in to Canvas in your browser.</li>
+            <li>Click <b>Account</b> (left sidebar) → <b>Settings</b>.</li>
+            <li>Scroll to <b>Approved Integrations</b> and click <b>+ New Access Token</b>.</li>
+            <li>Purpose: "Catch-up planner". Set an expiry a few weeks out. Click <b>Generate Token</b>.</li>
+            <li>Copy the long key right away (Canvas only shows it once) and paste it above.</li>
+          </ol>
+          <p class="muted small">If you don't see that button, your school has turned off student access tokens. Ask your teacher or school tech office.</p>
+        </details>
+        <details>
+          <summary>Is my key safe?</summary>
+          <p class="muted small">Treat the key like a password. This page runs entirely in your browser: your key is sent only to the Canvas address you typed, is kept in memory only (never saved, never sent anywhere else), and disappears when you close or reload the tab. This tool only <i>reads</i> your courses and assignments; it can't submit or change anything. When you're done, delete the token in Canvas → Settings → Approved Integrations.</p>
+        </details>
+        <p class="muted small" style="margin-bottom:0">Independent study tool that works with your Canvas account. It is not made by or affiliated with Instructure.</p>
+      </div>
+    </section>
+
+    <!-- APP -->
+    <div class="page" id="app" hidden>
+      <div class="pagehead">
+        <h1 id="viewTitle">Dashboard</h1>
+        <div class="muted small"><b id="whoami"></b> <span id="loadedAt"></span></div>
+      </div>
+      <div id="loadWarn" class="alert warn" hidden></div>
+
+      <!-- Dashboard -->
+      <div class="view" id="view-dash">
+        <div class="stats" id="stats"></div>
+        <div id="fitMsg"></div>
+        <div class="dashgrid">
+          <aside>
+            <section class="card pad todo" aria-labelledby="topH">
+              <h2 id="topH">Most important right now</h2>
+              <div class="muted small">Across all your classes, in the order to tackle them.</div>
+              <ol id="topList"></ol>
+              <button class="btn link" data-view="all" style="margin-top:6px">See everything, ranked →</button>
+            </section>
+            <section class="card pad side2 today" id="todayCard" hidden>
+              <h2>Today's plan</h2>
+              <ol id="todayList" style="list-style:none;margin:8px 0 0;padding:0"></ol>
+              <button class="btn link" data-view="plan">Open full study plan →</button>
+            </section>
+            <details class="card pad side2" style="margin-top:18px">
+              <summary>How is "most important" decided?</summary>
+              <p class="small muted">Each assignment gets a score out of 100: up to 45 for <b>how much of your final grade</b> it's worth, up to 40 for <b>how urgent</b> it is (due soon, overdue, or about to close), and up to 15 if your <b>grade in that class is low</b>.</p>
+              <div class="legend"><span class="pill critical">Critical</span> 65+ &nbsp; <span class="pill high">High</span> 45–64<br><span class="pill medium" style="margin-top:6px">Medium</span> 28–44 &nbsp; <span class="pill low">Low</span> under 28</div>
+            </details>
+          </aside>
+          <div class="main">
+            <h2>Your classes</h2>
+            <div class="cards" id="courseGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plan -->
+      <div class="view" id="view-plan" hidden>
+        <section class="card pad settings" id="settings" style="margin-bottom:14px">
+          <h2>Your schedule</h2>
+          <div class="row3">
+            <div><label class="f" style="margin-top:0" for="finishBy">Finish everything by</label><input type="date" id="finishBy"></div>
+            <div><label class="f" style="margin-top:0" for="startTime">Start studying at</label><input type="time" id="startTime"></div>
+            <div><label style="display:flex;gap:8px;align-items:center;font-weight:600;padding-bottom:8px"><input type="checkbox" id="startTomorrow"> Start tomorrow, not today</label></div>
+          </div>
+          <p class="small muted" style="margin:14px 0 0"><b>Hours you can work each day</b> (0 = day off)</p>
+          <div class="hours" id="hours"></div>
+        </section>
+        <div id="fitMsg2"></div>
+        <div class="btnrow" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+          <span class="muted small">Tick a box when you finish something and the plan re-adjusts.</span>
+          <span style="display:flex;gap:10px"><button class="btn" id="icsBtn" type="button">Add to my calendar (.ics)</button><button class="btn" id="printBtn" type="button">Print</button></span>
+        </div>
+        <div id="plan"></div>
+      </div>
+
+      <!-- All -->
+      <div class="view" id="view-all" hidden>
+        <p class="muted" style="margin-top:0">Everything you still owe, most important first. Filter by class, adjust the time estimate, and tick items as you finish them.</p>
+        <div class="filters" id="filters"></div>
+        <div class="card" id="allList"></div>
+      </div>
+
+      <!-- Closed -->
+      <div class="view" id="view-closed" hidden><div id="closed"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const DAY = 864e5;
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const startOfDay = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const fmtDay = d => d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+const fmtShort = d => d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const fmtClock = mins => { const h = Math.floor(mins/60)%24, m = mins%60; return ((h%12)||12)+':'+String(m).padStart(2,'0')+' '+(h>=12?'PM':'AM'); };
+const fmtDur = m => { const h = Math.floor(m/60), r = m%60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`; };
+const store = {
+  get(k,d){ try { const v = localStorage.getItem('ccp:'+k); return v==null ? d : JSON.parse(v); } catch { return d; } },
+  set(k,v){ try { localStorage.setItem('ccp:'+k, JSON.stringify(v)); } catch {} }
+};
+
+/* ---------- state ---------- */
+const PALETTE = ['#0b874b','#2b7abc','#8f3e97','#c74b00','#c23c2a','#0f6e73','#a8268d','#4f6f2a','#6b5b95','#9a5b13'];
+const state = { view:'dash', filter:'all', expanded:new Set(), colors:{}, base:'', token:'', demo:false, tasks:[], closed:[], offline:[], courses:[], warnings:[], settings:null, plan:null, loadedAt:null };
+
+function defaultSettings(){
+  return { finishBy: ymd(addDays(new Date(), 21)), startTime:'16:00', startTomorrow:false, hours:[3,2,2,2,2,2,3] };
+}
+function loadSettings(){
+  const s = Object.assign(defaultSettings(), store.get('settings', {}));
+  if (!Array.isArray(s.hours) || s.hours.length !== 7) s.hours = defaultSettings().hours;
+  if (!s.finishBy || parseYmd(s.finishBy) < startOfDay(new Date())) s.finishBy = defaultSettings().finishBy;
+  return s;
+}
+
+/* ---------- Canvas API ---------- */
+class ApiError extends Error { constructor(kind, msg, status){ super(msg); this.kind = kind; this.status = status; } }
+
+function normalizeBase(input){
+  let s = (input||'').trim();
+  if (!s) throw new ApiError('input','Enter your school\u2019s Canvas address, for example yourschool.instructure.com');
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'https://' + s;
+  let u; try { u = new URL(s); } catch { throw new ApiError('input','That doesn\u2019t look like a web address.'); }
+  if (u.protocol !== 'https:') throw new ApiError('input','The Canvas address must use https://');
+  if (u.username || u.password) throw new ApiError('input','Remove the username/password from the address.');
+  return u.origin;
+}
+function nextLink(h){
+  if (!h) return null;
+  for (const part of h.split(',')) { const m = part.match(/<([^>]+)>\s*;\s*rel="next"/); if (m) return m[1]; }
+  return null;
+}
+async function apiGetAll(path){
+  let url = state.base + path; const out = []; let pages = 0;
+  while (url && pages++ < 40) {
+    // never send the key anywhere except the Canvas site the student typed
+    if (new URL(url).origin !== state.base) throw new ApiError('net','Stopped: Canvas pointed to a different website, and your key is only sent to the address you entered.');
+    let r;
+    try { r = await fetch(url, { headers:{ Authorization:'Bearer '+state.token, Accept:'application/json' }, credentials:'omit', cache:'no-store' }); }
+    catch { throw new ApiError('net','Couldn\u2019t reach Canvas.'); }
+    if (r.status === 401) throw new ApiError('auth','Canvas didn\u2019t accept that key.', 401);
+    if (!r.ok) throw new ApiError('http','Canvas returned an error ('+r.status+').', r.status);
+    const data = await r.json();
+    Array.isArray(data) ? out.push(...data) : out.push(data);
+    url = nextLink(r.headers.get('Link'));
+  }
+  return out;
+}
+
+async function loadFromCanvas(){
+  const courses = await apiGetAll('/api/v1/courses?enrollment_state=active&enrollment_type=student&include[]=total_scores&include[]=term&per_page=100');
+  const usable = courses.filter(c => c && c.id && c.name && !c.access_restricted_by_date);
+  const warnings = [];
+  const groupsByCourse = {};
+  await Promise.all(usable.map(async c => {
+    try { groupsByCourse[c.id] = await apiGetAll(`/api/v1/courses/${c.id}/assignment_groups?include[]=assignments&include[]=submission&per_page=100`); }
+    catch (e) { if (e.kind === 'auth') throw e; warnings.push(`Couldn\u2019t load "${c.name}" (${e.status||'network'}). It was skipped.`); groupsByCourse[c.id] = []; }
+  }));
+  const colors = {};
+  try {
+    const r = await apiGetAll('/api/v1/users/self/colors'); const cc = r[0] && r[0].custom_colors;
+    if (cc) for (const k in cc) { const m = k.match(/^course_(\d+)$/); if (m && /^#[0-9a-f]{6}$/i.test(cc[k])) colors[m[1]] = cc[k]; }
+  } catch (e) { if (e.kind === 'auth') throw e; }
+  return { courses: usable, groupsByCourse, warnings, colors };
+}
+
+/* ---------- turn Canvas data into tasks ---------- */
+function estimateMinutes(a){
+  const t = a.submission_types || [], pts = Number(a.points_possible) || 0;
+  let m;
+  if (t.includes('online_quiz')) m = 45;
+  else if (t.includes('discussion_topic')) m = 30;
+  else if (t.includes('online_upload')) m = pts >= 100 ? 180 : pts >= 50 ? 120 : 75;
+  else if (t.includes('online_text_entry')) m = pts >= 50 ? 90 : 45;
+  else if (t.includes('online_url') || t.includes('media_recording') || t.includes('external_tool')) m = 45;
+  else m = 60;
+  if (/exam|final|midterm|project|paper|essay|lab report|presentation/i.test(a.name || '')) m *= 1.5;
+  return Math.max(15, Math.round(m/15)*15);
+}
+
+function buildTasks({ courses, groupsByCourse }, now){
+  const tasks = [], closed = [], offline = [];
+  for (const course of courses) {
+    const enr = (course.enrollments||[]).find(e => /student/i.test(e.type||e.role||'')) || (course.enrollments||[])[0] || {};
+    const grade = enr.computed_current_score ?? null;
+    const weighted = !!course.apply_assignment_group_weights;
+    const groups = groupsByCourse[course.id] || [];
+    const all = [];
+    groups.forEach(g => (g.assignments||[]).forEach(a => all.push({ a, g })));
+    const graded = all.filter(({a}) => a.published !== false && !a.omit_from_final_grade && Number(a.points_possible) > 0 && a.grading_type !== 'not_graded');
+    const totalPts = graded.reduce((s,{a}) => s + Number(a.points_possible), 0);
+    const groupPts = {};
+    graded.forEach(({a,g}) => { groupPts[g.id] = (groupPts[g.id]||0) + Number(a.points_possible); });
+
+    for (const { a, g } of graded) {
+      const sub = a.submission || {};
+      if (sub.excused) continue;
+      const finished = !!sub.submitted_at || (sub.score != null && !sub.missing);
+      if (finished) continue;
+      const unlock = a.unlock_at ? new Date(a.unlock_at) : null;
+      if (unlock && unlock > now) continue;                      // not open yet
+      const due = a.due_at ? new Date(a.due_at) : null;
+      const lock = a.lock_at ? new Date(a.lock_at) : null;
+      const pts = Number(a.points_possible);
+      const impactPct = (weighted && Number(g.group_weight) > 0 && groupPts[g.id])
+        ? Number(g.group_weight) * pts / groupPts[g.id]
+        : (totalPts ? 100 * pts / totalPts : 0);
+      const base = {
+        id: course.id+':'+a.id, courseId: course.id, course: course.course_code || course.name, courseName: course.name,
+        title: a.name || 'Untitled assignment', url: a.html_url || '', points: pts, due, lock, impactPct, grade,
+        autoMinutes: estimateMinutes(a)
+      };
+      const types = a.submission_types || [];
+      if (types.length && types.every(x => ['on_paper','none','not_graded'].includes(x))) { offline.push(base); continue; }
+      if ((lock && lock < now) || a.locked_for_user === true) {
+        closed.push({ ...base, reason: lock && lock < now ? 'Closed '+fmtShort(lock) : 'Locked in Canvas' });
+        continue;
+      }
+      tasks.push(base);
+    }
+  }
+  return { tasks, closed, offline };
+}
+
+/* ---------- priority score ---------- */
+function pctText(p){ return p < 0.1 ? '<0.1%' : p >= 10 ? Math.round(p)+'%' : p.toFixed(1)+'%'; }
+function scoreTask(t, now){
+  const facts = [{ t: pctText(t.impactPct)+' of grade', c:'imp' }];
+  const impact = Math.min(45, t.impactPct * 3);
+  let urgency, when;
+  if (t.due && t.due < now) {
+    urgency = 14;                       // overdue but can still be turned in: closing soon raises it
+    const late = Math.max(1, Math.round((now - t.due)/DAY));
+    facts.push({ t: `${late}d overdue`, c:'late' });
+    when = `${late} day${late>1?'s':''} overdue`;
+    if (t.lock) {
+      const d = (t.lock - now)/DAY;
+      urgency += d <= 2 ? 26 : d <= 7 ? 20 : d <= 14 ? 12 : 4;
+      facts.push({ t: `Closes ${fmtShort(t.lock)}`, c: d <= 7 ? 'late' : 'warn' });
+      when += ` and closes ${fmtShort(t.lock)}`;
+    } else when += ' (no cut-off listed)';
+  } else if (t.due) {
+    const d = (t.due - now)/DAY;
+    urgency = d <= 1 ? 40 : d <= 3 ? 32 : d <= 7 ? 22 : d <= 14 ? 14 : 6;
+    facts.push({ t: `Due ${fmtShort(t.due)}`, c: d <= 3 ? 'late' : d <= 7 ? 'warn' : '' });
+    when = `due ${fmtShort(t.due)}`;
+  } else { urgency = 8; facts.push({ t:'No due date', c:'' }); when = 'has no due date'; }
+
+  const g = t.grade;
+  const risk = g == null ? 5 : g < 60 ? 15 : g < 70 ? 12 : g < 80 ? 8 : g < 90 ? 4 : 1;
+  const score = Math.round(Math.min(100, impact + urgency + risk));
+  const sev = score >= 65 ? 'critical' : score >= 45 ? 'high' : score >= 28 ? 'medium' : 'low';
+  const why = `Worth ${pctText(t.impactPct)} of your final grade in ${t.courseName}; ${when}.` + (g != null ? ` Your grade there is ${Math.round(g)}%.` : '');
+  return { score, sev, why, facts };
+}
+
+/* ---------- planner ---------- */
+function buildPlan(tasks, settings, now){
+  const today = startOfDay(now);
+  const first = settings.startTomorrow ? addDays(today,1) : today;
+  const finish = parseYmd(settings.finishBy);
+  const days = [];
+  for (let d = first; d <= finish && days.length < 400; d = addDays(d,1))
+    days.push({ date: d, cap: Math.round((Number(settings.hours[d.getDay()])||0)*60/15)*15 });
+
+  const prepared = tasks.map(t => {
+    let dl = null;
+    if (t.due && t.due >= now) dl = t.due; else if (t.lock && t.lock >= now) dl = t.lock;
+    let dlDay = dl ? startOfDay(dl) : null;
+    if (dlDay && dlDay > finish) dlDay = null;   // later than the finish date: just aim for the finish date
+    return { t, dlDay };
+  });
+
+  const attempt = order => {
+    const ds = days.map(d => ({ date:d.date, cap:d.cap, used:0, blocks:[] }));
+    const failed = [];
+    for (const p of order) {
+      let rem = p.t.minutes;
+      for (const d of ds) {
+        if (p.dlDay && d.date > p.dlDay) break;
+        const free = d.cap - d.used; if (free <= 0) continue;
+        const take = Math.min(rem, free);
+        d.blocks.push({ task:p.t, minutes:take, start:d.used });
+        d.used += take; rem -= take;
+        if (rem <= 0) break;
+      }
+      if (rem > 0) failed.push({ task:p.t, left:rem, hasDeadline:!!p.dlDay });
+    }
+    return { ds, failed };
+  };
+
+  let order = prepared.slice().sort((a,b) => b.t.score - a.t.score || ((a.dlDay||finish) - (b.dlDay||finish)));
+  let best = attempt(order);
+  // if something can't make its deadline, move it up the queue and try again
+  for (let i = 0; i < 40; i++) {
+    const f = best.failed.find(x => x.hasDeadline); if (!f) break;
+    const idx = order.findIndex(p => p.t === f.task); if (idx <= 0) break;
+    const next = order.slice(); const [p] = next.splice(idx,1); next.unshift(p);
+    const r = attempt(next);
+    if (r.failed.length > best.failed.length) break;
+    order = next; best = r;
+  }
+  const capacity = days.reduce((s,d) => s + d.cap, 0);
+  const needed = tasks.reduce((s,t) => s + t.minutes, 0);
+  return { days: best.ds, failed: best.failed, capacity, needed };
+}
+
+/* ---------- compute + render ---------- */
+const est = () => store.get('est:'+state.base, {});
+const doneMap = () => store.get('done:'+state.base, {});
+const col = id => state.colors[id] || '#2d3b45';
+function textOn(hex){
+  const n = parseInt(hex.slice(1),16), f = c => { c /= 255; return c <= .03928 ? c/12.92 : Math.pow((c+.055)/1.055, 2.4); };
+  const L = .2126*f(n>>16&255) + .7152*f(n>>8&255) + .0722*f(n&255);
+  return (1.05/(L+.05)) >= ((L+.05)/.068) ? '#fff' : '#1b2430';
+}
+function safeUrl(u){ try { return new URL(u).origin === state.base ? u : '#'; } catch { return '#'; } }
+const sevLabel = s => s[0].toUpperCase()+s.slice(1);
+const SEVHELP = { critical:'Critical: worth a lot and/or running out of time', high:'High: do soon', medium:'Medium: do after the urgent ones', low:'Low: small effect on your grade' };
+
+function recompute(){
+  const now = new Date(), e = est(), done = doneMap();
+  state.tasks.forEach(t => {
+    t.minutes = Math.max(15, Math.round((Number(e[t.id]) || t.autoMinutes)/15)*15);
+    t.isDone = !!done[t.id];
+    Object.assign(t, scoreTask(t, now));
+  });
+  state.tasks.sort((a,b) => (a.isDone - b.isDone) || b.score - a.score || ((a.due||1e15) - (b.due||1e15)));
+  state.plan = buildPlan(state.tasks.filter(t => !t.isDone), state.settings, now);
+}
+
+const pill = t => `<span class="pill ${t.sev}" title="${esc(SEVHELP[t.sev])} (${t.score}/100)">${sevLabel(t.sev)}</span>`;
+const chips = t => `<div class="chips">${t.facts.map(f => `<span class="chip ${f.c}">${esc(f.t)}</span>`).join('')}<span class="chip">~${fmtDur(t.minutes)}</span></div>`;
+const titleLink = t => `<a class="ttitle" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener noreferrer">${esc(t.title)}</a>`;
+const doneBox = t => `<input type="checkbox" data-done="${esc(t.id)}" ${t.isDone?'checked':''} aria-label="Mark ${esc(t.title)} as done">`;
+
+function courseGrade(c){
+  const enr = (c.enrollments||[]).find(e => /student/i.test(e.type||e.role||'')) || (c.enrollments||[])[0] || {};
+  return enr.computed_current_score ?? null;
+}
+
+function renderStats(){
+  const open = state.tasks.filter(t => !t.isDone), plan = state.plan, fail = plan.failed.length;
+  const finish = parseYmd(state.settings.finishBy);
+  $('#stats').innerHTML = `
+    <div class="stat"><b>${open.length}</b><span>assignments left to do</span></div>
+    <div class="stat"><b>${fmtDur(plan.needed)}</b><span>of work remaining</span></div>
+    <div class="stat"><b>${fmtShort(finish)}</b><span>your finish date · ${fmtDur(plan.capacity)} set aside</span></div>
+    <div class="stat ${fail ? 'bad':'good'}"><b>${fail ? fail+' won’t fit' : 'On track'}</b><span>${fail ? 'add time or ask for extensions' : 'everything fits in your plan'}</span></div>`;
+  let msg = '';
+  if (!plan.days.length) msg = `<div class="alert err">Your finish date is before your first available day. Pick a later date in <a href="#" data-view="plan">Study Plan</a>.</div>`;
+  else if (fail) {
+    const short = Math.max(0, plan.needed - plan.capacity);
+    msg = `<div class="alert warn"><b>Not everything fits.</b> ${short ? `You're about ${fmtDur(short)} short overall. ` : ''}Add hours or move the finish date in <a href="#" data-view="plan">Study Plan</a>, or ask your teacher about extensions for:<ul style="margin:6px 0 0 18px;padding:0">${plan.failed.map(f => `<li><b>${esc(f.task.title)}</b> (${esc(f.task.course)}): ${fmtDur(f.left)} doesn't fit ${f.hasDeadline ? 'before it’s due/closes' : 'before your finish date'}</li>`).join('')}</ul></div>`;
+  }
+  $('#fitMsg').innerHTML = msg; $('#fitMsg2').innerHTML = msg;
+}
+
+function renderTop(){
+  const open = state.tasks.filter(t => !t.isDone), top = open.slice(0, 8);
+  $('#topList').innerHTML = top.length ? top.map((t,i) => `
+    <li><span class="rank">${i+1}</span><div>
+      <div class="toprow">${titleLink(t)}${pill(t)}</div>
+      <div class="tcourse"><span class="dot" style="background:${col(t.courseId)}"></span>${esc(t.courseName)}</div>
+      ${chips(t)}
+      <label class="small muted" style="display:flex;gap:6px;align-items:center;margin-top:6px">${doneBox(t)} I finished this</label>
+    </div></li>`).join('') : `<li style="grid-template-columns:1fr"><b style="color:var(--low)">🎉 Nothing left. You're all caught up!</b></li>`;
+
+  const today = state.plan.days.find(d => ymd(d.date) === ymd(new Date()));
+  const start = (() => { const [h,m] = (state.settings.startTime||'16:00').split(':').map(Number); return (h||0)*60+(m||0); })();
+  const card = $('#todayCard');
+  if (today && today.blocks.length) {
+    card.hidden = false;
+    $('#todayList').innerHTML = today.blocks.map(b => `<li><span class="tm">${fmtClock(start+b.start)} – ${fmtClock(start+b.start+b.minutes)}</span><span><b>${esc(b.task.title)}</b><br><span class="tcourse"><span class="dot" style="background:${col(b.task.courseId)}"></span>${esc(b.task.course)} · ${fmtDur(b.minutes)}</span></span></li>`).join('');
+  } else card.hidden = true;
+}
+
+function renderCourses(){
+  const cards = state.courses.map(c => {
+    const mine = state.tasks.filter(t => t.courseId === c.id), open = mine.filter(t => !t.isDone);
+    return { c, open, top: open.length ? open[0].score : -1, closedN: state.closed.filter(x => x.courseId === c.id).length };
+  }).sort((a,b) => b.top - a.top);
+  $('#courseGrid').innerHTML = cards.map(({c, open, closedN}) => {
+    const color = col(c.id), ink = textOn(color), g = courseGrade(c);
+    const work = open.reduce((s,t) => s + t.minutes, 0), worth = open.reduce((s,t) => s + t.impactPct, 0);
+    const shown = state.expanded.has(c.id) ? open : open.slice(0, 4);
+    return `<article class="ccard ${open.length ? '' : 'done-card'}">
+      <div class="chero" style="background:${color};color:${ink}"><div class="ccode">${esc(c.course_code || '')}</div><div class="cname">${esc(c.name)}</div></div>
+      <div class="cmeta">
+        <div><b>${g == null ? '–' : Math.round(g)+'%'}</b><span>grade now</span></div>
+        <div><b>${open.length}</b><span>to do</span></div>
+        <div><b>${open.length ? fmtDur(work) : '–'}</b><span>of work</span></div>
+        <div><b>${open.length ? pctText(worth) : '–'}</b><span>of grade</span></div>
+      </div>
+      ${open.length ? `<ul class="items">${shown.map(t => `
+        <li>${doneBox(t)}<div><div class="toprow">${titleLink(t)}${pill(t)}</div>${chips(t)}</div></li>`).join('')}</ul>
+        ${open.length > 4 ? `<button class="btn link more" data-more="${c.id}">${state.expanded.has(c.id) ? 'Show fewer' : `Show ${open.length-4} more`}</button>` : '<div style="height:10px"></div>'}`
+        : `<div class="caught">✓ All caught up in this class</div>`}
+      ${closedN ? `<div class="small muted" style="padding:0 16px 12px">${closedN} item${closedN>1?'s are':' is'} closed in Canvas. <a href="#" data-view="closed">Ask your teacher</a>.</div>` : ''}
+    </article>`;
+  }).join('') || '<p class="muted">No active classes found.</p>';
+}
+
+function renderPlan(){
+  const plan = state.plan, todayStr = ymd(new Date());
+  const days = plan.days.filter(d => d.blocks.length);
+  const start = (() => { const [h,m] = (state.settings.startTime||'16:00').split(':').map(Number); return (h||0)*60+(m||0); })();
+  $('#plan').innerHTML = days.length ? days.map(d => `
+    <div class="day ${ymd(d.date)===todayStr?'today':''}">
+      <h3><span>${esc(fmtDay(d.date))}${ymd(d.date)===todayStr?' · Today':''}</span><small>${fmtDur(d.used)} planned</small></h3>
+      <ul class="blocks">${d.blocks.map(b => { const s = start + b.start, t = b.task; return `
+        <li><span class="bar" style="background:${col(t.courseId)}"></span>
+          <input type="checkbox" data-done="${esc(t.id)}" aria-label="Mark ${esc(t.title)} as done">
+          <span class="time">${fmtClock(s)} – ${fmtClock(s+b.minutes)}<br>${fmtDur(b.minutes)}${b.minutes < t.minutes ? ' (part of it)' : ''}</span>
+          <span class="what">${titleLink(t)}<br><span class="tcourse">${esc(t.courseName)}${t.due ? ' · due '+esc(fmtShort(t.due)) : ''}</span></span>
+          <span class="sevcell">${pill(t)}</span></li>`; }).join('')}</ul>
+    </div>`).join('') : `<p class="muted" style="padding:20px 0">${state.tasks.some(t => !t.isDone) ? 'Nothing could be scheduled. Check your hours and finish date above.' : '🎉 Nothing left to do. You’re all caught up!'}</p>`;
+}
+
+function renderAll(){
+  const withWork = state.courses.filter(c => state.tasks.some(t => t.courseId === c.id));
+  if (state.filter !== 'all' && !withWork.some(c => String(c.id) === state.filter)) state.filter = 'all';
+  const count = id => state.tasks.filter(t => !t.isDone && (id === 'all' || String(t.courseId) === id)).length;
+  $('#filters').innerHTML = `<button class="fchip" data-filter="all" aria-pressed="${state.filter==='all'}">All classes (${count('all')})</button>` +
+    withWork.map(c => `<button class="fchip" data-filter="${c.id}" aria-pressed="${state.filter===String(c.id)}"><span class="dot" style="background:${col(c.id)}"></span>${esc(c.course_code || c.name)} (${count(String(c.id))})</button>`).join('');
+  const rows = state.tasks.filter(t => state.filter === 'all' || String(t.courseId) === state.filter);
+  $('#allList').innerHTML = rows.length ? rows.map((t,i) => `
+    <div class="row-item ${t.isDone?'done':''}">
+      <span class="rank rk">${state.filter==='all' ? state.tasks.indexOf(t)+1 : i+1}</span>
+      <div class="sevc">${pill(t)}<div class="small muted" style="margin-top:3px">${t.score}/100</div></div>
+      <div class="body">${titleLink(t)}<div class="tcourse"><span class="dot" style="background:${col(t.courseId)}"></span>${esc(t.courseName)} · ${t.points} pts</div>${chips(t)}<div class="why">${esc(t.why)}</div></div>
+      <div class="estc"><label class="estl" for="e${esc(t.id)}">Est. minutes</label><input class="est" id="e${esc(t.id)}" type="number" min="15" step="15" value="${t.minutes}" data-est="${esc(t.id)}"></div>
+      <div class="dn">${doneBox(t)}</div>
+    </div>`).join('') : '<div class="pad muted">No missing assignments found. Nice!</div>';
+}
+
+function renderClosed(){
+  const c = state.closed, o = state.offline;
+  const n = c.length + o.length;
+  $('#closedBadge').textContent = n; $('#closedBadge').hidden = !n;
+  const item = x => `<tr><td><span class="dot" style="background:${col(x.courseId)}"></span>${esc(x.courseName)}</td><td><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></td><td>${x.points} pts<br><span class="small muted">${pctText(x.impactPct)} of grade</span></td><td>${esc(x.reason||'Turned in on paper / in person')}</td></tr>`;
+  const table = list => `<div class="card" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Class</th><th>Assignment</th><th>Worth</th><th>Status</th></tr></thead><tbody>${list.map(item).join('')}</tbody></table></div>`;
+  $('#closed').innerHTML =
+    (c.length ? `<h2>Closed in Canvas — ask your teacher</h2><p class="muted" style="margin-top:0">Canvas won't take these online anymore. Politely email your teacher, explain, and ask if you can still turn them in. Start with the ones worth the most.</p>${table(c.slice().sort((a,b)=>b.impactPct-a.impactPct))}` : '')
+    + (o.length ? `<h2 style="margin-top:24px">Handed in offline</h2><p class="muted" style="margin-top:0">These aren't turned in through Canvas but still show nothing recorded. Check with your teacher.</p>${table(o)}` : '')
+    + (!n ? '<p class="muted">Nothing here. Every assignment that’s still missing can be submitted in Canvas.</p>' : '');
+}
+
+const VIEW_TITLES = { dash:'Dashboard', plan:'Study Plan', all:'All Work, Most Important First', closed:'Closed — Ask Your Teacher' };
+function setView(v){
+  state.view = v;
+  document.querySelectorAll('.view').forEach(el => { const on = el.id === 'view-'+v; el.hidden = !on; el.classList.toggle('printme', on); });
+  document.querySelectorAll('.navbtn[data-view]').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  $('#viewTitle').textContent = VIEW_TITLES[v];
+  window.scrollTo(0,0);
+}
+
+function render(){
+  recompute();
+  renderStats(); renderTop(); renderCourses(); renderPlan(); renderAll(); renderClosed();
+}
+
+/* ---------- calendar export ---------- */
+function icsEscape(s){ return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
+function icsDate(d, mins){
+  const x = new Date(d); x.setHours(0,0,0,0); x.setMinutes(mins);
+  return ymd(x).replace(/-/g,'')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';
+}
+function downloadIcs(){
+  const [h,m] = (state.settings.startTime||'16:00').split(':').map(Number), start = (h||0)*60+(m||0);
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const ev = [];
+  state.plan.days.forEach(d => d.blocks.forEach((b,i) => ev.push([
+    'BEGIN:VEVENT', `UID:${stamp}-${ymd(d.date)}-${i}-${b.task.id.replace(/\W/g,'')}@canvas-catchup`, `DTSTAMP:${stamp}`,
+    `DTSTART:${icsDate(d.date,start+b.start)}`, `DTEND:${icsDate(d.date,start+b.start+b.minutes)}`,
+    `SUMMARY:${icsEscape(`${b.task.course}: ${b.task.title}`)}`,
+    `DESCRIPTION:${icsEscape(`${sevLabel(b.task.sev)} priority. ${b.task.points} pts.`)}`, 'END:VEVENT'].join('\r\n'))));
+  const body = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Canvas Catch-Up Planner//EN','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n');
+  const url = URL.createObjectURL(new Blob([body],{type:'text/calendar'}));
+  const a = document.createElement('a'); a.href = url; a.download = 'catch-up-plan.ics'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ---------- demo data ---------- */
+function demoData(){
+  const now = new Date();
+  const iso = (days,h=23,m=59) => { const d = new Date(now); d.setDate(d.getDate()+days); d.setHours(h,m,0,0); return d.toISOString(); };
+  let id = 100;
+  const A = (name, pts, types, due, lock, st='missing') => {
+    id++;
+    return { id, name, points_possible: pts, submission_types: types, published: true,
+      due_at: due==null?null:iso(due), lock_at: lock==null?null:iso(lock), html_url: '',
+      submission: st==='done' ? { workflow_state:'graded', submitted_at: iso(-30), score: pts*0.9 } : { workflow_state:'unsubmitted', missing: due!=null && due<0 } };
+  };
+  const courses = [
+    { id:1, name:'English 11', course_code:'ENG11', apply_assignment_group_weights:true,  enrollments:[{type:'student',computed_current_score:71.5}] },
+    { id:2, name:'Algebra II', course_code:'ALG2',  apply_assignment_group_weights:false, enrollments:[{type:'student',computed_current_score:58.2}] },
+    { id:3, name:'Biology',    course_code:'BIO',   apply_assignment_group_weights:true,  enrollments:[{type:'student',computed_current_score:88}] },
+    { id:4, name:'US History', course_code:'HIST',  apply_assignment_group_weights:false, enrollments:[{type:'student',computed_current_score:93}] }
+  ];
+  const T = ['online_upload'], Q = ['online_quiz'], D = ['discussion_topic'], X = ['online_text_entry'];
+  const finished = (gid, n, w=0) => ({ id:gid, group_weight:w, assignments: Array.from({length:n}, (_,i) => A('Completed work '+(i+1), 25, T, -50-i, null, 'done')) });
+  const groupsByCourse = {
+    1: [ { id:11, group_weight:30, assignments:[ A('Research Essay: The American Dream',100,T,-20,12), A('Book Report: Gatsby',50,T,-9,null), A('Midterm Essay',60,X,-35,-5), A('Poetry Analysis',40,T,-40,null,'done') ] },
+         { id:12, group_weight:20, assignments:[ A('Vocabulary Quiz 5',20,Q,-14,null), A('Discussion: Act II',10,D,-6,null), A('Vocabulary Quiz 6',20,Q,6,null) ] }, finished(13,12,50) ],
+    2: [ { id:21, group_weight:0, assignments:[ A('Unit 4 Test',100,Q,-16,3), A('Homework 4.1\u20134.5',30,T,-12,null), A('Homework 5.1\u20135.3',30,T,-4,null), A('Unit 3 Test',100,Q,-45,-10), A('Quiz 4.2',15,Q,-18,null) ] }, finished(22,14) ],
+    3: [ { id:31, group_weight:35, assignments:[ A('Cell Respiration Lab Report',50,T,-8,null), A('Ecosystem Project',80,T,9,null), A('Chapter 7 Quiz',20,Q,-3,null) ] },
+         { id:32, group_weight:15, assignments:[ A('Textbook Notes Ch. 8',10,T,-2,null), A('Lab Safety Quiz',10,Q,-60,null,'done') ] }, finished(33,10,50) ],
+    4: [ { id:41, group_weight:0, assignments:[ A('Primary Source Reflection',25,X,-7,null), A('Discussion: Reconstruction',10,D,-1,null), A('Map Quiz',15,Q,-22,null) ] }, finished(42,16) ]
+  };
+  return { courses, groupsByCourse, warnings:[] };
+}
+
+/* ---------- wiring ---------- */
+function setBusy(b){ $('#goBtn').disabled = b; $('#demoBtn').disabled = b; $('#refreshBtn').disabled = b; $('#goBtn').textContent = b ? 'Loading… (this can take a few seconds)' : 'Load my assignments'; }
+function showConnectError(msg){ const e = $('#connectErr'); e.textContent = msg; e.hidden = !msg; }
+
+function friendly(e){
+  if (e.kind === 'auth') return 'Canvas didn’t accept that key. Check that you copied the whole thing, that it hasn’t expired, and that the address matches the Canvas site you got it from.';
+  if (e.kind === 'net') return (e.message || 'Couldn’t reach Canvas.') + ' Check the address (it should look like yourschool.instructure.com). If it’s right, your school may block this kind of access from a web page. Ask your teacher or school tech office.';
+  if (e.kind === 'http') return e.message + (e.status === 403 ? ' Your school may not allow tokens to read this information.' : '');
+  if (e.kind === 'input') return e.message;
+  return 'Something went wrong: ' + e.message;
+}
+
+async function run(isDemo){
+  showConnectError(''); setBusy(true);
+  try {
+    let data;
+    if (isDemo) { state.demo = true; state.base = 'https://demo.instructure.com'; state.token = ''; data = demoData(); }
+    else {
+      if (!state.token) {
+        state.base = normalizeBase($('#host').value);
+        state.token = $('#token').value.trim();
+        if (!state.token) throw new ApiError('input','Paste your Canvas API key.');
+      }
+      state.demo = false;
+      data = await loadFromCanvas();
+    }
+    const now = new Date();
+    Object.assign(state, buildTasks(data, now), { courses:data.courses, warnings:data.warnings, loadedAt:now });
+    state.colors = {};
+    data.courses.forEach((c,i) => { state.colors[c.id] = (data.colors && data.colors[c.id]) || PALETTE[i % PALETTE.length]; });
+    $('#token').value = '';
+    $('#connect').hidden = true; $('#app').hidden = false; $('#shell').classList.remove('nonav');
+    $('#whoami').textContent = state.demo ? 'Demo data (not a real account)' : state.base.replace('https://','');
+    $('#loadedAt').textContent = '· loaded ' + now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    $('#refreshBtn').hidden = state.demo;
+    const w = $('#loadWarn'); w.hidden = !data.warnings.length; w.innerHTML = data.warnings.map(esc).join('<br>');
+    state.settings = loadSettings(); syncSettingsUI();
+    render(); setView(state.view);
+  } catch (e) {
+    if (e.kind === 'auth') state.token = '';
+    if ($('#app').hidden) showConnectError(friendly(e)); else { const w = $('#loadWarn'); w.hidden = false; w.textContent = friendly(e); }
+  } finally { setBusy(false); }
+}
+
+function disconnect(){
+  state.token = ''; state.base = ''; state.tasks = []; state.closed = []; state.offline = []; state.plan = null; state.view = 'dash'; state.filter = 'all'; state.expanded = new Set();
+  $('#token').value = ''; $('#app').hidden = true; $('#connect').hidden = false; $('#shell').classList.add('nonav'); showConnectError('');
+}
+
+function syncSettingsUI(){
+  const s = state.settings;
+  $('#finishBy').value = s.finishBy; $('#finishBy').min = ymd(new Date());
+  $('#startTime').value = s.startTime; $('#startTomorrow').checked = s.startTomorrow;
+  $('#hours').innerHTML = DOW.map((d,i) => `<div><label for="h${i}">${d}</label><input type="number" id="h${i}" min="0" max="16" step="0.5" value="${s.hours[i]}" data-hour="${i}"></div>`).join('');
+}
+function readSettings(){
+  const s = state.settings;
+  s.finishBy = $('#finishBy').value || s.finishBy; s.startTime = $('#startTime').value || '16:00'; s.startTomorrow = $('#startTomorrow').checked;
+  s.hours = [...document.querySelectorAll('[data-hour]')].map(i => Math.max(0, Math.min(16, Number(i.value)||0)));
+  store.set('settings', s);
+}
+
+$('#connectForm').addEventListener('submit', e => { e.preventDefault(); state.token = ''; run(false); });
+$('#demoBtn').addEventListener('click', () => run(true));
+$('#refreshBtn').addEventListener('click', () => run(false));
+$('#disconnectBtn').addEventListener('click', disconnect);
+$('#icsBtn').addEventListener('click', downloadIcs);
+$('#printBtn').addEventListener('click', () => window.print());
+$('#settings').addEventListener('change', () => { readSettings(); render(); });
+document.addEventListener('click', e => {
+  const v = e.target.closest('[data-view]'); if (v) { e.preventDefault(); setView(v.dataset.view); return; }
+  const f = e.target.closest('[data-filter]'); if (f) { state.filter = f.dataset.filter; renderAll(); return; }
+  const m = e.target.closest('[data-more]'); if (m) { const id = Number(m.dataset.more); state.expanded.has(id) ? state.expanded.delete(id) : state.expanded.add(id); renderCourses(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.done != null) { const m = doneMap(); t.checked ? m[t.dataset.done] = 1 : delete m[t.dataset.done]; store.set('done:'+state.base, m); render(); }
+  else if (t.dataset && t.dataset.est != null) { const m = est(); m[t.dataset.est] = Math.max(15, Number(t.value)||15); store.set('est:'+state.base, m); render(); }
+});
+})();
+</script>
+</body>
+</html>
