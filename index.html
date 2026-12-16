@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://catch-up-planner.29keateephs.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
-<title>Catch-Up Planner</title>
+<title>C·U·P · Catch-Up Planner</title>
 <meta name="description" content="Connect your Canvas account to see missing assignments ranked by importance, class by class, with a day-by-day plan to catch up.">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232d3b45'/%3E%3Cpath d='M9 16.5l5 5 9-10' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#2b3a67">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%232b3a67%22/%3E%3Cg%20fill=%22none%22%20stroke=%22%23f4a259%22%20stroke-width=%223.5%22%20stroke-linecap=%22round%22%3E%3Cpath%20d=%22M24%206c-3%203.5%203%205.5%200%209%22/%3E%3Cpath%20d=%22M34%204c-3%203.5%203%206%200%2010%22/%3E%3C/g%3E%3Cpath%20d=%22M50%2028h2.5a5.5%205.5%200%200%201%200%2011H48%22%20fill=%22none%22%20stroke=%22%23fdf8f0%22%20stroke-width=%224%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M12%2022h37v13c0%208.5-6.9%2015.4-15.4%2015.4h-6.2C18.9%2050.4%2012%2043.5%2012%2035z%22%20fill=%22%23fdf8f0%22/%3E%3Cpath%20d=%22M22%2035l6.5%206.5%2013-13.5%22%20fill=%22none%22%20stroke=%22%232b3a67%22%20stroke-width=%224.5%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3Cellipse%20cx=%2230.5%22%20cy=%2255%22%20rx=%2221%22%20ry=%223.5%22%20fill=%22%23f4a259%22/%3E%3C/svg%3E">
 <style>
   :root{
     --nav:#2d3b45; --nav-hover:#3d4f5b; --ink:#2d3b45; --muted:#5d6b75; --line:#c7cdd1; --soft:#f5f5f5;
@@ -213,6 +214,8 @@
   .sub summary{padding:14px 0;font-size:16px}
   .sub .bigitems{padding:0}
   .caught{padding:20px 26px;color:var(--low);font-weight:700;font-size:17px}
+  .caught.warnc{color:var(--high)}
+  .recon{margin:0 0 14px;font-size:13px;color:var(--muted)}
   .redorow{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:18px 22px;border-top:1px solid #e3e6e8}
   .redorow:first-child{border-top:0}
   .redorow .ttitle{font-size:17.5px}
@@ -220,6 +223,63 @@
 
   .whatif{margin-top:6px;font-size:14.5px;color:#1b4b6b;background:#eef6fb;border-left:4px solid #0770a3;border-radius:3px;padding:5px 10px}
   .whatif .up{color:#1b6b3a;font-weight:800}
+
+  /* ===== C·U·P brand layer: indigo + amber on warm cream ===== */
+  :root{
+    --nav:#2b3a67; --nav-hover:#3a4c86; --ink:#22284a; --muted:#585f80; --line:#ddd5c6; --soft:#f6f1e8;
+    --link:#2748b8; --focus:#2748b8; --amber:#f4a259; --amber-d:#c76d12; --cream:#fdf8f0; --ok:#0b7a45;
+  }
+  body{font-family:ui-rounded,"SF Pro Rounded","Nunito","Quicksand",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--cream)}
+  h1,h2,h3{letter-spacing:-.01em} h1{font-weight:800}
+  .card,.class,.ccard,.stat{border-radius:14px;border-color:var(--line);box-shadow:0 1px 0 rgba(43,58,103,.04),0 6px 18px -12px rgba(43,58,103,.35)}
+  .btn{border-radius:10px;background:#fff}
+  .btn:hover{background:var(--soft)}
+  .btn.primary{background:var(--nav);border-color:var(--nav);color:#fff}
+  .btn.primary:hover{background:#1f2b50;border-color:#1f2b50}
+  input[type=checkbox]{accent-color:var(--nav)}
+  input[type=text],input[type=password],input[type=date],input[type=time],input[type=number]{border-radius:10px;border-color:#a9a39a}
+  /* nav */
+  .brand{border-bottom-color:rgba(255,255,255,.16);gap:2px;font-size:15px;font-weight:800;letter-spacing:.06em}
+  .brand .cup{width:44px;height:44px;--cupb:#fdf8f0;--cupc:#2b3a67}
+  .brand small{font-size:9.5px;font-weight:600;letter-spacing:.02em;color:#c9d0e8;white-space:normal;text-align:center;line-height:1.1}
+  .navbtn{color:#e4e8f6}
+  .navbtn[aria-current=page]{background:var(--cream);color:var(--nav);border-left-color:var(--amber)}
+  .navbtn .badge{background:var(--amber);color:#22284a;font-weight:800}
+  .navbtn .badge.neutral{background:#fff;color:var(--nav)}
+  @media(max-width:820px){.brand small{display:none}.brand .cup{width:30px;height:30px}.navbtn[aria-current=page]{border-bottom-color:var(--amber)}}
+  /* dashboard pieces */
+  .qbanner{background:linear-gradient(120deg,#2b3a67,#3a4c86);border-radius:16px;position:relative;overflow:hidden}
+  .qbanner::after{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:rgba(244,162,89,.18)}
+  .qlabel{color:var(--amber)}
+  .todo{border-top:5px solid var(--amber)}
+  .rank{background:var(--amber);color:#22284a}
+  .chip.imp{background:#e8ebf8;color:#2b3a67}
+  .gnote{background:#f6f1e8;color:var(--ink);border-bottom-color:var(--line)}
+  .whatif{background:#fff6e8;border-left-color:var(--amber);color:#5a3a0c}
+  .class{border-radius:16px}
+  .cstats{background:#fbf6ec}
+  .day.today h3{background:var(--nav)}
+  .recon:empty{display:none}
+  .recon{background:#fff;border:1px dashed var(--line);border-radius:10px;padding:7px 12px}
+  /* login hero */
+  #connect{background:radial-gradient(900px 420px at 50% -80px,#f9dcb6 0,rgba(249,220,182,0) 70%),linear-gradient(180deg,#f6ecd9,var(--cream))}
+  .connectbox{max-width:600px;border-radius:20px;padding:0;overflow:hidden}
+  .hero{background:linear-gradient(135deg,#2b3a67,#3a4c86);color:#fff;padding:26px 28px 24px;display:flex;gap:18px;align-items:center}
+  .hero .cup{width:92px;height:92px;flex:none;--cupb:#fdf8f0;--cupc:#2b3a67}
+  .hero h1{color:#fff;font-size:40px;margin:0;letter-spacing:.04em;line-height:1}
+  .hero .full{font-size:14px;font-weight:700;color:var(--amber);margin:6px 0 0;letter-spacing:.02em}
+  .hero .tag{font-size:17px;margin:8px 0 0;color:#e9edfa}
+  .connectbox .bodyp{padding:20px 28px 24px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px;padding:0;list-style:none}
+  .steps li{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.3}
+  .steps b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--amber);color:var(--ink);font-size:13px;margin-bottom:6px}
+  @media(max-width:520px){.hero{padding:20px;gap:14px}.hero .cup{width:64px;height:64px}.hero h1{font-size:30px}.steps{grid-template-columns:1fr}.connectbox .bodyp{padding:18px 20px 22px}}
+  .steam{animation:steam 3.2s ease-in-out infinite;transform-origin:center bottom}
+  .steam.s2{animation-delay:-1.1s} .steam.s3{animation-delay:-2.2s}
+  @keyframes steam{0%,100%{opacity:.35;transform:translateY(1.5px)}50%{opacity:1;transform:translateY(-1.5px)}}
+  @media(prefers-reduced-motion:reduce){.steam{animation:none}}
+  .foot{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted)}
+  .foot .cup{width:26px;height:26px;flex:none;--cupb:#2b3a67;--cupc:#fdf8f0}
   @media print{
     .gnav,.pagehead .btnrow,.stats,#settings,#fitMsg,.noprint{display:none!important}
     .page{padding:0} .view{display:none} .view.printme{display:block!important}
@@ -227,9 +287,17 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="cupmark" viewBox="0 0 64 64">
+    <g fill="none" stroke="#f4a259" stroke-width="3" stroke-linecap="round"><path class="steam s1" d="M23 4c-3.5 4 3.5 6 0 10"/><path class="steam s2" d="M32 2c-3.5 4 3.5 6.5 0 11"/><path class="steam s3" d="M41 4c-3.5 4 3.5 6 0 10"/></g>
+    <path d="M50 27h3.5a6.5 6.5 0 0 1 0 13H48" fill="none" stroke="var(--cupb,#2b3a67)" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M10 20h40v15c0 9.4-7.6 17-17 17h-6c-9.4 0-17-7.6-17-17z" fill="var(--cupb,#2b3a67)"/>
+    <path d="M21 35.5l7 7 14.5-15" fill="none" stroke="var(--cupc,#fdf8f0)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="30" cy="57" rx="23" ry="4" fill="#f4a259"/>
+  </symbol></defs></svg>
 <div class="shell nonav" id="shell">
-  <nav class="gnav" aria-label="Catch-Up Planner">
-    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></div>Catch-Up</div>
+  <nav class="gnav" aria-label="C·U·P Catch-Up Planner">
+    <div class="brand"><svg class="cup" aria-hidden="true"><use href="#cupmark"/></svg>C·U·P<small>Catch-Up Planner</small></div>
     <button class="navbtn" data-view="dash" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>Dashboard</button>
     <button class="navbtn" data-view="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5z"/></svg>Study Plan</button>
     <button class="navbtn" data-view="redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>Redo<span class="badge neutral" id="redoBadge" hidden></span></button>
@@ -243,9 +311,17 @@
   <div class="content">
     <!-- CONNECT -->
     <section id="connect">
-      <div class="connectbox card pad">
-        <h1>Catch-Up Planner</h1>
-        <p class="muted" style="margin-top:0">See everything you still owe, class by class, ranked by what matters most, with a day-by-day plan to finish before the new semester.</p>
+      <div class="connectbox card">
+        <div class="hero">
+          <svg class="cup" role="img" aria-label="C·U·P cup logo"><use href="#cupmark"/></svg>
+          <div><h1>C·U·P</h1><p class="full">Catch-Up Planner</p><p class="tag">Catch up. Finish strong.</p></div>
+        </div>
+        <div class="bodyp">
+        <ol class="steps" aria-label="How it works">
+          <li><b>1</b>Paste your Canvas key</li>
+          <li><b>2</b>See what's missing, most important first</li>
+          <li><b>3</b>Follow your day-by-day plan</li>
+        </ol>
         <form id="connectForm" autocomplete="off">
           <p style="margin:14px 0 0"><span class="muted small">Canvas site</span><br><b>washk12.instructure.com</b></p>
           <label class="f" for="token">Your Canvas API key (access token)</label>
@@ -272,6 +348,7 @@
           <p class="muted small">Treat the key like a password. Your key stays in your browser's memory and disappears when you close or reload the tab. When you press Load, it travels over a secure connection through this planner's own connection service (a small free Cloudflare Worker run by the site owner) to washk12.instructure.com, and nowhere else. That service passes it along without storing or logging it. The page is locked so it can only contact that service. This tool only <i>reads</i> your courses and assignments; it can't submit or change anything. When you're done, delete the token in Canvas → Settings → Approved Integrations.</p>
         </details>
         <p class="muted small" style="margin-bottom:0">Independent study tool that works with your Canvas account. It is not made by or affiliated with Instructure.</p>
+        </div>
       </div>
     </section>
 
@@ -288,6 +365,7 @@
         <section class="qbanner" id="qbanner" hidden></section>
         <div class="stats" id="stats"></div>
         <div id="fitMsg"></div>
+        <div id="recon" class="recon"></div>
         <div class="twocol" id="twocol">
           <section class="card pad todo" aria-labelledby="topH">
             <h2 id="topH">Do these first</h2>
@@ -343,6 +421,8 @@
 
       <!-- Closed -->
       <div class="view" id="view-closed" hidden><div id="closed"></div></div>
+
+      <footer class="foot noprint"><svg class="cup" aria-hidden="true"><use href="#cupmark"/></svg><span><b>C·U·P</b> · Catch-Up Planner. An independent study tool, not made by or affiliated with Instructure or Canvas.</span></footer>
     </div>
   </div>
 </div>
@@ -370,7 +450,7 @@ const store = {
 
 /* ---------- state ---------- */
 const PALETTE = ['#0b874b','#2b7abc','#8f3e97','#c74b00','#c23c2a','#0f6e73','#a8268d','#4f6f2a','#6b5b95','#9a5b13'];
-const state = { view:'dash', filter:'all', expanded:new Set(), colors:{}, base:'', token:'', demo:false, tasks:[], closed:[], offline:[], redo:[], redoAll:false, period:null, courses:[], warnings:[], settings:null, plan:null, loadedAt:null };
+const state = { view:'dash', filter:'all', expanded:new Set(), colors:{}, base:'', token:'', demo:false, tasks:[], closed:[], offline:[], redo:[], recon:null, redoAll:false, period:null, courses:[], warnings:[], settings:null, plan:null, loadedAt:null };
 
 function defaultSettings(){
   let finish = addDays(new Date(), 21);
@@ -442,7 +522,10 @@ async function loadFromCanvas(){
     const r = await apiGetAll('/api/v1/users/self/colors'); const cc = r[0] && r[0].custom_colors;
     if (cc) for (const k in cc) { const m = k.match(/^course_(\d+)$/); if (m && /^#[0-9a-f]{6}$/i.test(cc[k])) colors[m[1]] = cc[k]; }
   } catch (e) { if (e.kind === 'auth') throw e; }
-  return { courses: usable, groupsByCourse, periodGroupsByCourse, periodsByCourse, warnings, colors };
+  let canvasMissing = null;     // Canvas's own list of missing work, used to double-check ours
+  try { canvasMissing = await apiGetAll('/api/v1/users/self/missing_submissions?include[]=course&per_page=100'); }
+  catch (e) { if (e.kind === 'auth') throw e; }
+  return { courses: usable, groupsByCourse, periodGroupsByCourse, periodsByCourse, warnings, colors, canvasMissing };
 }
 
 // The grading period (e.g. "Quarter 2") the student is in right now, with its dates.
@@ -515,8 +598,9 @@ function whatIfFor(entries, weighted, a, g, anchor, label){
   return { from, to: Math.min(100, from + (after - before)), delta: after - before, label, approx: anchor != null && !close };
 }
 
-function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {} }, now){
+function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {}, canvasMissing = null }, now){
   const tasks = [], closed = [], offline = [], redo = [];
+  const lookup = {}, courseCtx = {};      // remembered so we can cross-check against Canvas's own "missing" list at the end
   for (const course of courses) {
     const gr = courseGrades(course), grade = gr.shown;
     const weighted = !!course.apply_assignment_group_weights;
@@ -539,6 +623,16 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {} }, now)
       if (usePeriod) return whatIfFor(wholeEntries, weighted, a, g, gr.current, 'whole-year');
       return whatIfFor(wholeEntries, weighted, a, g, gr.shown, 'class');
     };
+    const makeBase = (a, impactPct, inPeriod, extra = {}) => ({
+      id: course.id+':'+a.id, courseId: course.id, course: course.course_code || course.name, courseName: course.name,
+      title: a.name || 'Untitled assignment', url: a.html_url || '', points: Number(a.points_possible) || 0,
+      due: a.due_at ? new Date(a.due_at) : null, lock: a.lock_at ? new Date(a.lock_at) : null, impactPct, grade,
+      autoMinutes: estimateMinutes(a),
+      usePeriod, inPeriod, basis: usePeriod ? (inPeriod ? 'period' : 'year') : 'course', periodTitle: gr.periodTitle, ...extra
+    });
+    courseCtx[course.id] = { makeBase };
+    // every assignment we were given, even ones we won't rank, so the cross-check can find them
+    all.forEach(({ a, g }) => { lookup[course.id+':'+a.id] = { a, graded: false, build: extra => makeBase(a, 0, false, extra) }; });
 
     for (const { a, g } of graded) {
       const sub = a.submission || {};
@@ -546,16 +640,14 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {} }, now)
       const pts = Number(a.points_possible);
       const inPeriod = usePeriod && pIds.has(a.id);
       const impactPct = impactOf(a, g, inPeriod ? pStats : wholeStats);
-      const due = a.due_at ? new Date(a.due_at) : null;
       const lock = a.lock_at ? new Date(a.lock_at) : null;
-      const base = {
-        id: course.id+':'+a.id, courseId: course.id, course: course.course_code || course.name, courseName: course.name,
-        title: a.name || 'Untitled assignment', url: a.html_url || '', points: pts, due, lock, impactPct, grade,
-        autoMinutes: estimateMinutes(a),
-        usePeriod, inPeriod, basis: usePeriod ? (inPeriod ? 'period' : 'year') : 'course', periodTitle: gr.periodTitle
-      };
+      lookup[course.id+':'+a.id] = { a, graded: true, build: extra => makeBase(a, impactPct, inPeriod, extra), whatIf: () => whatIf(a, g, inPeriod) };
+      const base = makeBase(a, impactPct, inPeriod);
 
-      const finished = !!sub.submitted_at || (sub.score != null && !sub.missing);
+      // "finished" = something was turned in, or the teacher gave real credit.
+      // A teacher-typed 0 with nothing turned in is NOT finished: that's work still owed.
+      const scoredZero = sub.score != null && Number(sub.score) === 0 && !sub.submitted_at && !sub.missing;
+      const finished = !!sub.submitted_at || (sub.score != null && Number(sub.score) > 0 && !sub.missing);
       if (finished) {
         // already turned in and graded: could it be redone for a better score?
         const score = Number(sub.score);
@@ -571,15 +663,38 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {} }, now)
       const unlock = a.unlock_at ? new Date(a.unlock_at) : null;
       if (unlock && unlock > now) continue;                      // not open yet
       const types = a.submission_types || [];
-      if (types.length && types.every(x => ['on_paper','none','not_graded'].includes(x))) { offline.push(base); continue; }
+      if (types.length && types.every(x => ['on_paper','none','not_graded'].includes(x))) { offline.push({ ...base, scoredZero }); continue; }
       if (isLockedOut(lock, a, now)) {
-        closed.push({ ...base, reason: lock && lock < now ? 'Closed '+fmtShort(lock) : 'Locked in Canvas' });
+        closed.push({ ...base, scoredZero, reason: lock && lock < now ? 'Closed '+fmtShort(lock) : 'Locked in Canvas' });
         continue;
       }
-      tasks.push({ ...base, whatIf: whatIf(a, g, inPeriod) });
+      tasks.push({ ...base, scoredZero, whatIf: whatIf(a, g, inPeriod) });
     }
   }
-  return { tasks, closed, offline, redo };
+
+  // Double-check against Canvas's own "missing" list: anything Canvas calls missing must show up somewhere.
+  let recon = null;
+  if (Array.isArray(canvasMissing)) {
+    const known = new Set([...tasks, ...closed, ...offline].map(t => t.id));
+    let listed = 0, matched = 0, added = 0;
+    for (const m of canvasMissing) {
+      const course = courses.find(c => String(c.id) === String(m.course_id));
+      if (!course || !m.id) continue;
+      const id = course.id + ':' + m.id; listed++;
+      if (known.has(id)) { matched++; continue; }
+      known.add(id); added++;
+      const hit = lookup[id];
+      const a = hit ? hit.a : m;
+      const extra = { canvasListed: true, uncounted: !(hit && hit.graded) };
+      const base = hit ? hit.build(extra) : courseCtx[course.id].makeBase(m, 0, false, extra);
+      const types = a.submission_types || [];
+      if (isLockedOut(base.lock, a, now)) closed.push({ ...base, reason: base.lock && base.lock < now ? 'Closed '+fmtShort(base.lock) : 'Locked in Canvas' });
+      else if (types.length && types.every(x => ['on_paper','none','not_graded'].includes(x))) offline.push(base);
+      else tasks.push({ ...base, whatIf: hit && hit.graded ? hit.whatIf() : null });
+    }
+    recon = { listed, matched, added };
+  }
+  return { tasks, closed, offline, redo, recon };
 }
 function isLockedOut(lock, a, now){ return (lock && lock < now) || a.locked_for_user === true; }
 
@@ -587,7 +702,9 @@ function isLockedOut(lock, a, now){ return (lock && lock < now) || a.locked_for_
 function pctText(p){ return p < 0.1 ? '<0.1%' : p >= 10 ? Math.round(p)+'%' : p.toFixed(1)+'%'; }
 function scoreTask(t, now){
   const of = t.basis === 'period' ? 'of ' + (t.periodTitle || 'this quarter') : t.basis === 'year' ? 'of the whole year' : 'of grade';
-  const facts = [{ t: pctText(t.impactPct) + ' ' + of, c:'imp' }];
+  const facts = t.uncounted ? [{ t:'Not counted in your grade', c:'' }] : [{ t: pctText(t.impactPct) + ' ' + of, c:'imp' }];
+  if (t.canvasListed) facts.push({ t:'Canvas lists this as missing', c:'warn' });
+  if (t.scoredZero) facts.push({ t:'Teacher entered a 0', c:'late' });
   const impact = Math.min(45, t.impactPct * 3);
   let urgency, when;
   if (t.due && t.due < now) {
@@ -612,7 +729,7 @@ function scoreTask(t, now){
   const risk = g == null ? 5 : g < 60 ? 15 : g < 70 ? 12 : g < 80 ? 8 : g < 90 ? 4 : 1;
   const score = Math.round(Math.min(100, impact + urgency + risk));
   const sev = score >= 65 ? 'critical' : score >= 45 ? 'high' : score >= 28 ? 'medium' : 'low';
-  const why = `Worth ${pctText(t.impactPct)} of your ${t.basis === 'period' ? (t.periodTitle || 'quarter') : t.basis === 'year' ? 'whole-year' : 'final'} grade in ${t.courseName}; ${when}.` + (g != null ? ` Your grade there is ${Math.round(g)}%.` : '');
+  const why = t.uncounted ? `Canvas lists this as missing. It doesn\u2019t count toward your grade (0 points or ungraded), but your teacher may still want it; ${when}.` : `Worth ${pctText(t.impactPct)} of your ${t.basis === 'period' ? (t.periodTitle || 'quarter') : t.basis === 'year' ? 'whole-year' : 'final'} grade in ${t.courseName}; ${when}.` + (g != null ? ` Your grade there is ${Math.round(g)}%.` : '');
   return { score, sev, why, facts };
 }
 
@@ -739,6 +856,14 @@ function renderStats(){
   $('#fitMsg').innerHTML = msg; $('#fitMsg2').innerHTML = msg;
 }
 
+function renderRecon(){
+  const r = state.recon, el = $('#recon');
+  if (!r) { el.textContent = ''; return; }
+  el.innerHTML = r.added
+    ? `Double-checked with Canvas's own missing-work list: <b>${r.added}</b> extra item${r.added>1?'s were':' was'} added that we would have skipped (marked "Canvas lists this as missing").`
+    : `✓ Double-checked with Canvas's own missing-work list${r.listed ? `: all ${r.listed} match` : ': nothing missing'}.`;
+}
+
 function renderBanner(){
   const p = state.period, el = $('#qbanner');
   if (!p) { el.hidden = true; return; }
@@ -762,6 +887,8 @@ function whatifLine(t, lead = 'If you turn this in and get 100%'){
 }
 const itemRow = t => `<li>${doneBox(t)}<div>${titleLink(t)}${chips(t)}${whatifLine(t)}</div><div class="pillcell">${pill(t)}</div></li>`;
 
+const leftoverN = () => state.closed.length + state.offline.length;
+
 function renderTop(){
   const open = state.tasks.filter(t => !t.isDone);
   const focus = open.filter(t => t.basis !== 'year');           // this quarter's work first
@@ -773,7 +900,7 @@ function renderTop(){
       ${chips(t)}
       ${whatifLine(t)}
       <label class="small muted" style="display:flex;gap:6px;align-items:center;margin-top:6px">${doneBox(t)} I finished this</label>
-    </div></li>`).join('') : `<li style="grid-template-columns:1fr"><b style="color:var(--low)">🎉 Nothing left. You're all caught up!</b></li>`;
+    </div></li>`).join('') : `<li style="grid-template-columns:1fr">${leftoverN() ? `<b style="color:var(--high)">Nothing left to turn in online, but ${leftoverN()} assignment${leftoverN()>1?'s':''} still ${leftoverN()>1?'show':'shows'} nothing recorded.</b><div class="small muted" style="margin-top:4px">They're closed in Canvas or handed in on paper. <a href="#" data-view="closed">See which ones and what to do</a>.</div>` : `<b style="color:var(--low)">🎉 Nothing left to turn in. You're all caught up!</b>`}</li>`;
   $('#topMore').hidden = open.length <= top.length;
 
   const today = state.plan.days.find(d => ymd(d.date) === ymd(new Date()));
@@ -791,7 +918,7 @@ function renderCourses(){
     const open = state.tasks.filter(t => t.courseId === c.id && !t.isDone);
     const now_ = open.filter(t => t.basis !== 'year'), other = open.filter(t => t.basis === 'year');
     return { c, now_, other, top: now_.length ? now_[0].score : -1,
-      closedN: state.closed.filter(x => x.courseId === c.id).length, redoN: state.redo.filter(x => x.courseId === c.id).length };
+      closedN: state.closed.filter(x => x.courseId === c.id).length + state.offline.filter(x => x.courseId === c.id).length, redoN: state.redo.filter(x => x.courseId === c.id).length };
   }).sort((a,b) => b.top - a.top);
   $('#courseGrid').innerHTML = cards.map(({ c, now_, other, closedN, redoN }) => {
     const color = col(c.id), ink = textOn(color), gr = courseGrades(c), notes = gradeNotes(gr);
@@ -812,10 +939,12 @@ function renderCourses(){
       ${now_.length ? `<h3 class="lh">${gr.hasPeriod ? 'Do these for ' + esc(gr.periodTitle || 'this quarter') : 'Do these'}, most important first</h3>
         <ul class="bigitems">${shown.map(itemRow).join('')}</ul>
         ${now_.length > 5 ? `<div class="sub" style="border:0"><button class="btn link" data-more="${c.id}">${state.expanded.has(c.id) ? 'Show fewer' : `Show ${now_.length-5} more`}</button></div>` : ''}`
+        : closedN ? `<div class="caught warnc">Nothing left to turn in online${gr.hasPeriod ? ' for ' + esc(gr.periodTitle || 'this quarter') : ''}, but ${closedN} assignment${closedN>1?'s':''} still ${closedN>1?'show':'shows'} nothing recorded (see below).</div>`
+        : other.length ? `<div class="caught">✓ Nothing left for ${gr.hasPeriod ? esc(gr.periodTitle || 'this quarter') : 'now'}. ${other.length} older item${other.length>1?'s are':' is'} listed below.</div>`
         : `<div class="caught">✓ Nothing left to turn in${gr.hasPeriod ? ' for ' + esc(gr.periodTitle || 'this quarter') : ''}. Nice work!</div>`}
       ${redoN ? `<div class="sub"><button class="btn link" data-view="redo">↻ ${redoN} graded assignment${redoN>1?'s':''} you could redo for a better grade →</button></div>` : ''}
       ${other.length ? `<details class="sub"><summary>${other.length} more from other parts of the year</summary><ul class="bigitems">${other.map(itemRow).join('')}</ul></details>` : ''}
-      ${closedN ? `<div class="sub small muted" style="padding-top:12px;padding-bottom:12px">${closedN} assignment${closedN>1?'s are':' is'} closed in Canvas. <a href="#" data-view="closed">Ask your teacher</a>.</div>` : ''}
+      ${closedN ? `<div class="sub small muted" style="padding-top:12px;padding-bottom:12px"><b>${closedN} assignment${closedN>1?'s':''}</b> can't be turned in online (closed in Canvas, or handed in on paper) and still ${closedN>1?'show':'shows'} nothing recorded. <a href="#" data-view="closed">See which ones and ask your teacher</a>.</div>` : ''}
     </article>`;
   }).join('') || '<p class="muted">No active classes found.</p>';
 }
@@ -850,7 +979,7 @@ function renderPlan(){
           <span class="time">${fmtClock(s)} – ${fmtClock(s+b.minutes)}<br>${fmtDur(b.minutes)}${b.minutes < t.minutes ? ' (part of it)' : ''}</span>
           <span class="what">${titleLink(t)}<br><span class="tcourse">${esc(t.courseName)}${t.due ? ' · due '+esc(fmtShort(t.due)) : ''}</span></span>
           <span class="sevcell">${pill(t)}</span></li>`; }).join('')}</ul>
-    </div>`).join('') : `<p class="muted" style="padding:20px 0">${state.tasks.some(t => !t.isDone) ? 'Nothing could be scheduled. Check your hours and finish date above.' : '🎉 Nothing left to do. You’re all caught up!'}</p>`;
+    </div>`).join('') : `<p class="muted" style="padding:20px 0">${state.tasks.some(t => !t.isDone) ? 'Nothing could be scheduled. Check your hours and finish date above.' : (leftoverN() ? 'Nothing left to turn in online, but '+leftoverN()+' item'+(leftoverN()>1?'s':'')+' still need your teacher. See Closed.' : '🎉 Nothing left to do. You’re all caught up!')}</p>`;
 }
 
 function renderAll(){
@@ -893,7 +1022,7 @@ function setView(v){
 
 function render(){
   recompute();
-  renderBanner(); renderStats(); renderTop(); renderCourses(); renderPlan(); renderRedo(); renderAll(); renderClosed();
+  renderBanner(); renderRecon(); renderStats(); renderTop(); renderCourses(); renderPlan(); renderRedo(); renderAll(); renderClosed();
 }
 
 /* ---------- calendar export ---------- */
@@ -1023,7 +1152,7 @@ async function run(isDemo){
 }
 
 function disconnect(){
-  state.token = ''; state.base = ''; state.tasks = []; state.closed = []; state.offline = []; state.redo = []; state.redoAll = false; state.period = null; state.plan = null; state.view = 'dash'; state.filter = 'all'; state.expanded = new Set();
+  state.token = ''; state.base = ''; state.tasks = []; state.closed = []; state.offline = []; state.redo = []; state.recon = null; state.redoAll = false; state.period = null; state.plan = null; state.view = 'dash'; state.filter = 'all'; state.expanded = new Set();
   $('#token').value = ''; $('#app').hidden = true; $('#connect').hidden = false; $('#shell').classList.add('nonav'); showConnectError('');
 }
 
