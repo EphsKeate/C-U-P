@@ -314,21 +314,16 @@
       <div class="connectbox card">
         <div class="hero">
           <svg class="cup" role="img" aria-label="C·U·P cup logo"><use href="#cupmark"/></svg>
-          <div><h1>C·U·P</h1><p class="full">Catch-Up Planner</p><p class="tag">Catch up. Finish strong.</p></div>
+          <div><h1>C·U·P</h1><p class="full">Catch-Up Planner</p></div>
         </div>
         <div class="bodyp">
-        <ol class="steps" aria-label="How it works">
-          <li><b>1</b>Paste your Canvas key</li>
-          <li><b>2</b>See what's missing, most important first</li>
-          <li><b>3</b>Follow your day-by-day plan</li>
-        </ol>
         <form id="connectForm" autocomplete="off">
           <p style="margin:14px 0 0"><span class="muted small">Canvas site</span><br><b>washk12.instructure.com</b></p>
-          <label class="f" for="token">Your Canvas API key (access token)</label>
+          <label class="f" for="token">Canvas key</label>
           <input type="password" id="token" placeholder="Paste your key here" autocomplete="off" spellcheck="false">
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
             <button class="btn primary" id="goBtn" type="submit">Load my assignments</button>
-            <button class="btn" type="button" id="demoBtn">Try it with demo data</button>
+            <button type="button" id="demoBtn" hidden tabindex="-1" aria-hidden="true"></button>
           </div>
           <div id="connectErr" class="alert err" hidden role="alert" style="margin-top:14px"></div>
         </form>
@@ -630,9 +625,9 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {}, canvas
       autoMinutes: estimateMinutes(a),
       usePeriod, inPeriod, basis: usePeriod ? (inPeriod ? 'period' : 'year') : 'course', periodTitle: gr.periodTitle, ...extra
     });
-    courseCtx[course.id] = { makeBase };
+    courseCtx[course.id] = { makeBase, usePeriod };
     // every assignment we were given, even ones we won't rank, so the cross-check can find them
-    all.forEach(({ a, g }) => { lookup[course.id+':'+a.id] = { a, graded: false, build: extra => makeBase(a, 0, false, extra) }; });
+    all.forEach(({ a, g }) => { lookup[course.id+':'+a.id] = { a, graded: false, oldQuarter: usePeriod && !pIds.has(a.id), build: extra => makeBase(a, 0, false, extra) }; });
 
     for (const { a, g } of graded) {
       const sub = a.submission || {};
@@ -641,7 +636,7 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {}, canvas
       const inPeriod = usePeriod && pIds.has(a.id);
       const impactPct = impactOf(a, g, inPeriod ? pStats : wholeStats);
       const lock = a.lock_at ? new Date(a.lock_at) : null;
-      lookup[course.id+':'+a.id] = { a, graded: true, build: extra => makeBase(a, impactPct, inPeriod, extra), whatIf: () => whatIf(a, g, inPeriod) };
+      lookup[course.id+':'+a.id] = { a, graded: true, oldQuarter: false, build: extra => makeBase(a, impactPct, inPeriod, extra), whatIf: () => whatIf(a, g, inPeriod) };
       const base = makeBase(a, impactPct, inPeriod);
 
       // "finished" = something was turned in, or the teacher gave real credit.
@@ -660,6 +655,7 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {}, canvas
         }
         continue;
       }
+      if (usePeriod && !inPeriod) continue;                      // earlier quarters are not shown
       const unlock = a.unlock_at ? new Date(a.unlock_at) : null;
       if (unlock && unlock > now) continue;                      // not open yet
       const types = a.submission_types || [];
@@ -680,10 +676,11 @@ function buildTasks({ courses, groupsByCourse, periodGroupsByCourse = {}, canvas
     for (const m of canvasMissing) {
       const course = courses.find(c => String(c.id) === String(m.course_id));
       if (!course || !m.id) continue;
-      const id = course.id + ':' + m.id; listed++;
+      const id = course.id + ':' + m.id, hit = lookup[id];
+      if ((hit && hit.oldQuarter) || (!hit && courseCtx[course.id].usePeriod)) continue;   // earlier quarters are not shown
+      listed++;
       if (known.has(id)) { matched++; continue; }
       known.add(id); added++;
-      const hit = lookup[id];
       const a = hit ? hit.a : m;
       const extra = { canvasListed: true, uncounted: !(hit && hit.graded) };
       const base = hit ? hit.build(extra) : courseCtx[course.id].makeBase(m, 0, false, extra);
@@ -1171,6 +1168,8 @@ function readSettings(){
 
 $('#connectForm').addEventListener('submit', e => { e.preventDefault(); state.token = ''; run(false); });
 $('#demoBtn').addEventListener('click', () => run(true));
+// Demo data is a hidden shortcut (Alt+Shift+D on the sign-in screen), so it doesn't clutter the page.
+document.addEventListener('keydown', e => { if (e.altKey && e.shiftKey && e.code === 'KeyD' && !$('#connect').hidden && !$('#goBtn').disabled) { e.preventDefault(); run(true); } });
 $('#refreshBtn').addEventListener('click', () => run(false));
 $('#disconnectBtn').addEventListener('click', disconnect);
 $('#icsBtn').addEventListener('click', downloadIcs);
